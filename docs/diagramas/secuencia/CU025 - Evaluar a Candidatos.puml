@@ -1,0 +1,214 @@
+@startuml CU025_EvaluarACandidatos
+
+actor Consultor
+boundary "Pantalla\nEvaluar Candidatos" as PANT
+control "Gestor\nCandidatos" as GCAN
+control "Gestor\nPuestos" as GPUE
+control "Gestor\nEvaluación" as GEVA
+participant "candidato" as CAND
+participant "puesto" as PUES
+database "Candidato\nDAO" as CDAO
+database "Puesto\nDAO" as PDAO
+database "Evaluacion\nDAO" as EDAO
+control "Servicios Externos\nFacade" as FAC
+collections "Exportador\nResultados" as EXP
+
+Consultor -> PANT : Selecciona la opción "Evaluar Candidatos" del menú
+PANT --> Consultor : Muestra la pantalla de búsqueda\n(Apellido, Nombre, Nro de Candidato)
+
+loop mientras el actor no presione "Siguiente"
+
+  Consultor -> PANT : Completa los filtros
+  PANT -> GCAN : buscarCandidatos(filtros)
+  GCAN -> CDAO : buscarPorCriterios(apellido, nombre, nro)
+  CDAO --> GCAN : candidatos
+  GCAN --> PANT : listaCandidatosDTO
+  PANT --> Consultor : Completa la grilla de candidatos
+
+  alt El actor selecciona candidatos y presiona "Agregar"
+    Consultor -> PANT : Selecciona candidatos y presiona "Agregar"
+    PANT --> Consultor : Los agrega a la grilla "Candidatos a evaluar"
+  else No se seleccionaron candidatos
+    Consultor -> PANT : Presiona "Agregar"
+    PANT --> Consultor : "Se debe seleccionar uno o más candidatos"
+  else El actor presiona "Quitar"
+    Consultor -> PANT : Selecciona candidatos a evaluar y presiona "Quitar"
+    PANT --> Consultor : Los quita de la grilla "Candidatos a evaluar"
+  end
+
+end
+
+Consultor -> PANT : Presiona "Siguiente"
+PANT -> GCAN : verificarCuestionariosActivos(nrosCandidatos)
+
+note right of GCAN
+  Solo verifica que nadie tenga un cuestionario
+  activo o en proceso. La evaluación la crea
+  GestorEvaluacion.evaluarCandidatos al finalizar.
+end note
+
+loop por cada candidato a evaluar
+  GCAN -> CDAO : buscarPorNroCandidato(nro)
+  CDAO --> GCAN : candidato
+  GCAN -> CAND : tieneCuestionarioActivo()
+  CAND --> GCAN : true / false
+end
+
+GCAN --> PANT : candidatos con cuestionario activo (vacía = ninguno)
+
+alt Existen candidatos con cuestionarios activos o en proceso
+
+  PANT --> Consultor : Informa quién/quiénes tienen cuestionarios activos\no en proceso y no pueden ser evaluados
+  note right of PANT : Vuelve a la selección de candidatos
+
+else Ningún candidato tiene cuestionarios activos o en proceso
+
+  PANT -> GPUE : buscarPuestos(filtros)
+  GPUE -> PDAO : buscarPorFiltros(filtros)
+  PDAO --> GPUE : puestos
+  GPUE --> PANT : listaPuestosDTO
+  PANT --> Consultor : Muestra la pantalla de Evaluación de Candidatos
+
+end
+
+loop mientras no se seleccione una función
+
+  alt El actor selecciona la función o puesto
+    Consultor -> PANT : Selecciona la función o puesto
+    PANT -> GPUE : obtenerDetalle(idPuesto)
+    GPUE -> PDAO : buscarPorId(idPuesto)
+    PDAO --> GPUE : puesto
+    GPUE --> PANT : puestoDTO (con caracteristicas)
+    PANT --> Consultor : Muestra la función, la empresa y las competencias\ncon su ponderación requerida
+  else El actor presiona "Siguiente" sin seleccionar una función
+    Consultor -> PANT : Presiona "Siguiente"
+    PANT --> Consultor : "Se debe seleccionar una función"
+  end
+
+end
+
+Consultor -> PANT : Presiona "Siguiente"
+PANT -> GEVA : validarCompetenciasEvaluables(puestoDTO)
+GEVA -> PDAO : buscarPorId(idPuesto)
+PDAO --> GEVA : puesto
+GEVA -> PUES : todasCompetenciasEvaluables()
+PUES --> GEVA : true / false
+GEVA --> PANT : true / false
+
+note right of PUES
+  Una competencia se puede evaluar si
+  tiene al menos un factor con 2 o más
+  preguntas.
+end note
+
+alt Alguna competencia del puesto no puede ser evaluada
+
+  PANT -> GEVA : competenciasNoEvaluables(puestoDTO)
+  GEVA --> PANT : nombres de las competencias
+  PANT --> Consultor : Muestra las competencias que no pueden ser evaluadas
+  Consultor -> PANT : Presiona "Aceptar"
+  PANT --> Consultor : Vuelve a la pantalla principal
+
+else Todas las competencias pueden ser evaluadas
+
+  PANT -> GEVA : generarClaves(candidatosGestionDTO)
+  GEVA --> PANT : listaCandidatoCuestionarioDTO (con su clave)
+  PANT --> Consultor : Muestra los candidatos a evaluar (Apellido, Nombre,\nTipo y Nro de documento, Clave de ingreso)
+
+  note right of GEVA
+    Solo se generan las claves (8 caracteres al
+    azar, con letras y dígitos) para mostrarlas.
+    No se crea ningún cuestionario ni se guarda
+    nada: los cuestionarios se crean una sola vez,
+    en crearCuestionarios, al presionar "Finalizar".
+  end note
+
+  alt El actor presiona "Cancelar"
+
+    Consultor -> PANT : Presiona "Cancelar"
+    PANT --> Consultor : Vuelve a la pantalla principal
+
+  else El actor presiona "Finalizar"
+
+    Consultor -> PANT : Presiona "Finalizar"
+    PANT -> GEVA : evaluarCandidatos(listaCandidatoCuestionarioDTO, puestoDTO, consultor)
+    GEVA -> PDAO : buscarPorId(idPuesto)
+    PDAO --> GEVA : puesto
+
+    loop por cada candidato a evaluar
+      GEVA -> CDAO : buscarPorNroCandidato(nro)
+      CDAO --> GEVA : candidato
+      GEVA -> CAND : tieneCuestionarioActivo()
+      CAND --> GEVA : false
+    end
+
+    note right of GEVA
+      Se vuelve a verificar que nadie tenga un
+      cuestionario activo (otro consultor pudo
+      evaluarlo mientras tanto).
+    end note
+
+    create participant "evaluacion" as EVAL
+    GEVA --> EVAL : <<crear>>(puesto, consultor, bloqueTamanio)
+    GEVA -> EVAL : crearCuestionarios(clavesPorCandidato, tiempoMax, accesosMaximos)
+
+    note right of EVAL
+      Todos los cuestionarios salen de la misma
+      evaluación y se crean en estado "Activo".
+      tiempoMax, accesosMaximos y bloqueTamanio
+      salen de configuracion.properties.
+    end note
+
+    GEVA -> EDAO : guardar(evaluacion)
+    GEVA --> PANT : evaluacionDTO
+    PANT --> Consultor : "¿Desea exportar la lista de candidatos\ncon sus claves a un archivo Excel?"
+
+    alt El actor selecciona que no desea exportar
+
+      Consultor -> PANT : Selecciona "No"
+
+    else El actor selecciona que desea exportar
+
+      loop mientras el actor no presione "Guardar"
+
+        Consultor -> PANT : Selecciona "Sí"
+        PANT -> GEVA : nombreArchivoClaves(evaluacionDTO)
+        GEVA --> PANT : nombre del archivo
+        PANT --> Consultor : Muestra la pantalla para guardar el archivo
+
+        note right of GEVA
+          Nombre del archivo:
+          aaaa-mm-dd-hh-mm-NombreFunción.xls
+        end note
+
+        alt El actor presiona "Cancelar"
+          Consultor -> PANT : Presiona "Cancelar"
+          PANT --> Consultor : Vuelve a preguntar si desea exportar
+        else El actor presiona "Guardar"
+          Consultor -> PANT : Presiona "Guardar"
+          PANT -> GEVA : exportarClaves(evaluacionDTO, listaCandidatoCuestionarioDTO, salida)
+          GEVA -> FAC : exportarResultados(titulo, "EXCEL", listaCandidatoCuestionarioDTO, salida)
+          FAC -> EXP : exportarExcel(titulo, listaCandidatoCuestionarioDTO, salida)
+          EXP --> FAC : true
+          FAC --> GEVA : true
+          GEVA --> PANT : true
+          PANT --> Consultor : El navegador descarga el archivo y el actor\nelige la carpeta donde guardarlo
+
+          note right of FAC
+            salida es el OutputStream de la respuesta HTTP:
+            en una aplicación web el archivo se descarga
+            y el usuario elige dónde guardarlo.
+          end note
+        end
+
+      end
+
+    end
+
+    PANT --> Consultor : Vuelve a la pantalla principal
+
+  end
+
+end
+
+@enduml
