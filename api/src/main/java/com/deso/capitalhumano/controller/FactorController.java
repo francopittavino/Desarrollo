@@ -1,0 +1,36 @@
+package com.deso.capitalhumano.controller;
+
+import com.deso.capitalhumano.dto.competencia.FactorRequest;
+import com.deso.capitalhumano.dto.competencia.FactorResponse;
+import com.deso.capitalhumano.service.FactorService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.net.URI;
+import java.util.List;
+
+@Tag(name = "CU016 / CU017 - Factores")
+@RestController
+@RequestMapping("/api/factores")
+@RequiredArgsConstructor
+public class FactorController {
+
+    private final FactorService factorService;
+
+    @Operation(summary = "CU016: busca factores por nombre de competencia y de factor (contiene)")
+    @GetMapping
+    public ResponseEntity<List<FactorResponse>> buscar(@RequestParam(required = false) String competencia,
+                                                       @RequestParam(required = false) String nombre) {
+        return ResponseEntity.ok(factorService.buscar(competencia, nombre));
+    }
+
+    @Operation(summary = "CU017: da de alta un factor en una competencia")
+    @PostMapping
+    public ResponseEntity<FactorResponse> crear(@RequestBody FactorRequest request) {
+        FactorResponse creado = factorService.crear(request);
+        return ResponseEntity.created(URI.create("/api/factores/" + creado.getId())).body(creado);
+    }
+}
