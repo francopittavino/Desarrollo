@@ -1,5 +1,8 @@
 package com.deso.capitalhumano.dto.evaluacion;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,8 +18,11 @@ import java.util.List;
 @AllArgsConstructor
 public class CrearEvaluacionRequest {
 
+    @NotNull(message = "La función o puesto es obligatorio")
     private Integer idPuesto;
 
+    @Valid
+    @NotEmpty(message = "Debe seleccionar uno o más candidatos")
     @Builder.Default
     private List<CandidatoClave> candidatos = new ArrayList<>();
 
@@ -24,7 +30,10 @@ public class CrearEvaluacionRequest {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class CandidatoClave {
+        @NotNull(message = "Cada candidato debe indicar su id")
         private Integer idCandidato;
+
+        @NotNull(message = "Cada candidato debe tener su clave de ingreso")
         private String clave;
     }
 }

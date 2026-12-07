@@ -3,6 +3,7 @@ package com.deso.capitalhumano.controller;
 import com.deso.capitalhumano.dto.autenticacion.LoginRequest;
 import com.deso.capitalhumano.dto.autenticacion.SesionResponse;
 import com.deso.capitalhumano.service.autenticacion.AutenticacionService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ public class AutenticacionController {
 
     @Operation(summary = "Inicia sesión como consultor (usuario y contraseña) o como candidato (documento y clave)")
     @PostMapping("/login")
-    public ResponseEntity<SesionResponse> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<SesionResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(autenticacionService.iniciarSesion(request));
     }
 

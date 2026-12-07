@@ -3,6 +3,7 @@ package com.deso.capitalhumano.controller;
 import com.deso.capitalhumano.dto.opcion.OpcionRespuestaRequest;
 import com.deso.capitalhumano.dto.opcion.OpcionRespuestaResponse;
 import com.deso.capitalhumano.service.OpcionRespuestaService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,7 @@ public class OpcionRespuestaController {
 
     @Operation(summary = "CU029: da de alta una opción de respuesta con su lista de opciones")
     @PostMapping
-    public ResponseEntity<OpcionRespuestaResponse> crear(@RequestBody OpcionRespuestaRequest request) {
+    public ResponseEntity<OpcionRespuestaResponse> crear(@Valid @RequestBody OpcionRespuestaRequest request) {
         OpcionRespuestaResponse creada = opcionRespuestaService.crear(request);
         return ResponseEntity.created(URI.create("/api/opciones-respuesta/" + creada.getId())).body(creada);
     }

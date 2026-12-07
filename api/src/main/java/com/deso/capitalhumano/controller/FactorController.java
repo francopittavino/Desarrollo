@@ -3,6 +3,7 @@ package com.deso.capitalhumano.controller;
 import com.deso.capitalhumano.dto.competencia.FactorRequest;
 import com.deso.capitalhumano.dto.competencia.FactorResponse;
 import com.deso.capitalhumano.service.FactorService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ public class FactorController {
 
     @Operation(summary = "CU017: da de alta un factor en una competencia")
     @PostMapping
-    public ResponseEntity<FactorResponse> crear(@RequestBody FactorRequest request) {
+    public ResponseEntity<FactorResponse> crear(@Valid @RequestBody FactorRequest request) {
         FactorResponse creado = factorService.crear(request);
         return ResponseEntity.created(URI.create("/api/factores/" + creado.getId())).body(creado);
     }
