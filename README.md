@@ -48,7 +48,8 @@ cd api
 ```
 
 - API: <http://localhost:8080/api>
-- Documentación Swagger: <http://localhost:8080/swagger-ui.html>
+- Documentación Swagger: <http://localhost:8080/swagger-ui.html>. Para probar los endpoints protegidos, ejecutar
+  `POST /api/auth/login`, copiar el `token` de la respuesta y pegarlo en el botón **Authorize**.
 
 ### Tests unitarios
 
