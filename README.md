@@ -208,6 +208,9 @@ frontend (Next.js)  ──HTTP/JSON──▶  controller ─▶ service ─▶ d
 - **dao**: patrón DAO con Spring Data JPA (`JpaRepository`, consultas derivadas y JPQL).
 - **domain**: entidades JPA (Lombok).
 - **exception**: excepciones propias y `GlobalExceptionHandler` (`@RestControllerAdvice`).
+- **Validaciones**: los DTO de entrada usan Bean Validation (`@NotBlank`, `@NotNull`, `@Size`) y los controllers `@Valid`,
+  con lo que los datos mal formados se rechazan con 400 antes de llegar al service. Las reglas de negocio (que las
+  ponderaciones sumen 10, que no haya duplicados, etc.) las valida cada service con `Validador`.
 
 Cada pantalla es una página de `frontend/app`.
 

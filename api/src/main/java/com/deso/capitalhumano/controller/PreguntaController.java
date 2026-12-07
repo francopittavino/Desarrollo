@@ -6,6 +6,7 @@ import com.deso.capitalhumano.dto.pregunta.PreguntaResponse;
 import com.deso.capitalhumano.dto.pregunta.PreguntaResumenResponse;
 import com.deso.capitalhumano.service.PreguntaService;
 import com.deso.capitalhumano.service.autenticacion.Sesion;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,14 +41,14 @@ public class PreguntaController {
 
     @Operation(summary = "CU021: da de alta una pregunta (las ponderaciones deben sumar 10)")
     @PostMapping
-    public ResponseEntity<PreguntaResponse> crear(@RequestBody PreguntaRequest request) {
+    public ResponseEntity<PreguntaResponse> crear(@Valid @RequestBody PreguntaRequest request) {
         PreguntaResponse creada = preguntaService.crear(request);
         return ResponseEntity.created(URI.create("/api/preguntas/" + creada.getId())).body(creada);
     }
 
     @Operation(summary = "CU022: modifica una pregunta (competencia y factor son de solo lectura)")
     @PutMapping("/{id}")
-    public ResponseEntity<PreguntaResponse> modificar(@PathVariable Integer id, @RequestBody PreguntaRequest request) {
+    public ResponseEntity<PreguntaResponse> modificar(@PathVariable Integer id, @Valid @RequestBody PreguntaRequest request) {
         return ResponseEntity.ok(preguntaService.modificar(id, request));
     }
 

@@ -5,6 +5,7 @@ import com.deso.capitalhumano.dto.ArchivoGenerado;
 import com.deso.capitalhumano.dto.evaluacion.*;
 import com.deso.capitalhumano.service.EvaluacionService;
 import com.deso.capitalhumano.service.autenticacion.Sesion;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -48,7 +49,7 @@ public class EvaluacionController {
 
     @Operation(summary = "Pasos 12-13: guarda la evaluación y crea los cuestionarios en estado Activo")
     @PostMapping
-    public ResponseEntity<EvaluacionResponse> crear(@RequestBody CrearEvaluacionRequest request,
+    public ResponseEntity<EvaluacionResponse> crear(@Valid @RequestBody CrearEvaluacionRequest request,
                                                     @Parameter(hidden = true) @RequestAttribute(SesionInterceptor.ATRIBUTO_SESION) Sesion sesion) {
         EvaluacionResponse creada = evaluacionService.crearEvaluacion(request, sesion.getIdConsultor());
         return ResponseEntity.created(URI.create("/api/evaluaciones/" + creada.getId())).body(creada);

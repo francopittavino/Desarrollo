@@ -5,6 +5,7 @@ import com.deso.capitalhumano.dto.competencia.CompetenciaResponse;
 import com.deso.capitalhumano.dto.competencia.FactorResponse;
 import com.deso.capitalhumano.service.CompetenciaService;
 import com.deso.capitalhumano.service.FactorService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class CompetenciaController {
 
     @Operation(summary = "CU013: da de alta una competencia")
     @PostMapping
-    public ResponseEntity<CompetenciaResponse> crear(@RequestBody CompetenciaRequest request) {
+    public ResponseEntity<CompetenciaResponse> crear(@Valid @RequestBody CompetenciaRequest request) {
         CompetenciaResponse creada = competenciaService.crear(request);
         return ResponseEntity.created(URI.create("/api/competencias/" + creada.getId())).body(creada);
     }

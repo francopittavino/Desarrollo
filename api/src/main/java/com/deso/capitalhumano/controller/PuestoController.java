@@ -4,6 +4,7 @@ import com.deso.capitalhumano.dto.puesto.PuestoRequest;
 import com.deso.capitalhumano.dto.puesto.PuestoResponse;
 import com.deso.capitalhumano.dto.puesto.PuestoResumenResponse;
 import com.deso.capitalhumano.service.PuestoService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,7 @@ public class PuestoController {
 
     @Operation(summary = "CU009: da de alta un puesto con sus competencias y ponderaciones")
     @PostMapping
-    public ResponseEntity<PuestoResponse> crear(@RequestBody PuestoRequest request) {
+    public ResponseEntity<PuestoResponse> crear(@Valid @RequestBody PuestoRequest request) {
         PuestoResponse creado = puestoService.crear(request);
         return ResponseEntity.created(URI.create("/api/puestos/" + creado.getId())).body(creado);
     }
