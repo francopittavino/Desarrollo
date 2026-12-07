@@ -1,165 +1,82 @@
 @startuml CU028_EmitirOrdenDeMerito
+title CU028 - Emitir Orden de Mérito
+skinparam shadowing false
+skinparam sequenceMessageAlign left
 
 actor Consultor
-boundary "Pantalla\nOrden de Mérito" as PANT
-control "Gestor\nPuestos" as GPUE
-control "Gestor\nReportes" as GREP
-participant "evaluacion" as EVAL
-participant "cuestionario" as CUES
-participant "caracteristicaPuesto" as CARP
-participant "resultadoCompetencia" as RCOM
-database "Puesto\nDAO" as PDAO
-database "Evaluacion\nDAO" as EDAO
+boundary ":OrdenMeritoPage\n(app/(consultor)/orden-merito)" as PANT
+control ":OrdenMeritoController" as CTRL
+control ":OrdenMeritoService" as SRV
+database ":PuestoDao" as PDAO
+database ":EvaluacionDao" as EDAO
+participant "om:OrdenMerito" as OM
 
-Consultor -> PANT : Selecciona la opción "Orden de Méritos" del menú
-PANT --> Consultor : Muestra la pantalla de búsqueda\n(Código, Nombre del Puesto, Empresa)\ncon los botones "Aceptar" y "Cancelar"
-
-alt 2.A El actor presiona "Cancelar"
-
-  Consultor -> PANT : Presiona "Cancelar"
-  PANT --> Consultor : Vuelve a la pantalla principal
-  note right of PANT : El CU termina
-
-else El actor busca el puesto
-
-  Consultor -> PANT : Ingresa al menos un criterio y presiona "Buscar"
-  PANT -> GPUE : buscarPuestos(filtros)
-  GPUE -> PDAO : buscarPorFiltros(filtros)
-  PDAO --> GPUE : puestos
-  GPUE --> PANT : listaPuestosDTO
-  PANT --> Consultor : Muestra la grilla de puestos (Código, Nombre del puesto,\nEmpresa, Candidatos, Evaluaciones Completas)
-
-  Consultor -> PANT : Selecciona un puesto y presiona "Emitir el orden de mérito"
-  PANT -> GREP : buscarEvaluaciones(puestoDTO)
-  GREP -> EDAO : buscarPorPuesto(idPuesto)
-  EDAO --> GREP : evaluaciones
-  GREP --> PANT : listaEvaluacionesDTO
-
-  alt 6.A El puesto no posee evaluaciones
-
-    PANT --> Consultor : "El puesto seleccionado no posee evaluaciones"
-    note right of PANT : El CU continúa en el paso 4\n(vuelve a la grilla de puestos)
-
-  else El puesto posee evaluaciones
-
-    PANT --> Consultor : Solicita que se seleccionen las evaluaciones\n(o la opción TODAS)
-    Consultor -> PANT : Selecciona las evaluaciones (o TODAS) y confirma
-
-    PANT -> GREP : emitirOrdenMerito(puestoDTO, evaluacionesDTO)
-    GREP -> EDAO : buscarPorPuesto(idPuesto)
-    EDAO --> GREP : evaluaciones
-    note right of GREP
-      Se quedan las evaluaciones seleccionadas
-      (lista vacía = TODAS) y el puesto se toma
-      de la evaluación.
-    end note
-    GREP -> EVAL : getPuesto()
-    EVAL --> GREP : puesto
-    create participant "ordenMerito" as OM
-    GREP --> OM : <<crear>>(puesto)
-    GREP -> OM : setDescripcionEvaluaciones("TODAS" / "N° x, y")
-    GREP -> PDAO : buscarCaracteristicas(idPuesto)
-    PDAO --> GREP : caracteristicasPuesto
-    note right of PDAO
-      CaracteristicaPuesto (Puesto-Competencia con
-      ponderación mínima) no tiene DAO propio: se
-      recupera a través de PuestoDAO.
-    end note
-
-    loop por cada evaluación seleccionada
-      GREP -> EVAL : getCuestionarios()
-      EVAL --> GREP : cuestionarios
-
-      loop por cada cuestionario de la evaluación
-        create participant "itemOrdenMerito" as ITEM
-        GREP --> ITEM : <<crear>>(cuestionario)
-        GREP -> CUES : estaCompleto()
-        CUES --> GREP : true / false
-
-        alt El cuestionario está "Completo"
-
-          loop por cada competencia requerida para el puesto
-            GREP -> CARP : getCompetencia()
-            CARP --> GREP : competencia
-            GREP -> CUES : getResultado(competencia)
-            CUES --> GREP : resultadoCompetencia
-            GREP -> CARP : getPonderacionMinima()
-            CARP --> GREP : ponderacionMinima
-            GREP -> RCOM : superaPonderacionMinima(ponderacionMinima)
-            RCOM --> GREP : true / false
-          end
-          GREP -> CUES : getPuntajeTotal()
-          CUES --> GREP : puntaje
-          GREP -> ITEM : setPuntajeObtenido(puntaje)
-          GREP -> ITEM : setCumplePonderaciones(true / false)
-          GREP -> ITEM : setFechaInicio(), setFechaFin(), setCantAccesos()
-
-        else El cuestionario no está completo
-
-          GREP -> ITEM : setFechaInicio(), setUltimoAcceso(), setCantAccesos()
-          note right of ITEM
-            No se muestra el puntaje obtenido.
-            Se agrupa por estado del cuestionario.
-          end note
-
-        end
-
-        GREP -> OM : agregarItem(itemOrdenMerito)
-      end
-    end
-
-    GREP -> OM : generar()
-    note right of OM
-      Primero van los candidatos con cuestionario
-      completo que alcanzaron las ponderaciones
-      mínimas de cada competencia, ordenados por
-      puntaje. Después los que no las alcanzaron
-      y por último el resto, agrupados por estado
-      del cuestionario.
-    end note
-    OM --> GREP : ok
-    GREP --> PANT : ordenMerito
-
-    PANT -> OM : tieneCuestionariosCompletos()
-    OM --> PANT : true / false
-
-    opt Ningún cuestionario de las evaluaciones seleccionadas está "Completo"
-      PANT --> Consultor : "Ninguna de las evaluaciones seleccionadas tiene\ncuestionarios completos. El orden de mérito no tendrá puntajes."
-      note right of PANT
-        Se emite igual el orden de mérito, solo con
-        los candidatos agrupados por estado.
-      end note
-    end
-
-    PANT --> Consultor : Muestra el listado (Tipo y Nro de documento, Apellido,\nNombre, Puntaje Obtenido, Datos Adicionales)
-
-    Consultor -> PANT : Presiona "Imprimir"
-    PANT -> GREP : imprimirOrdenMerito(ordenMerito, salida)
-    create participant "exportadorPDF" as EXP
-    GREP --> EXP : <<crear>>(salida)
-    GREP -> OM : setFormato(exportadorPDF)
-    GREP -> OM : imprimir()
-    OM -> OM : arma los datos por sección\n(A alcanzaron, B no alcanzaron, C por estado)
-    OM -> EXP : exportar(titulo, datos)
-    note right of EXP
-      datos: Map<String, List<List<String>>>
-      (sección → filas con su encabezado).
-      salida es el OutputStream de la respuesta HTTP.
-    end note
-    EXP --> OM : true
-    OM --> GREP : true
-    GREP --> PANT : true
-    note right of GREP
-      El gestor elige el formato (PDF) y se lo pasa al
-      reporte. El OrdenMerito no sabe qué exportador
-      usa: solo le delega exportar() (patrón Bridge,
-      Reporte ↔ ExportadorFormato).
-    end note
-    PANT --> Consultor : El navegador abre el PDF y el actor lo envía a la impresora
-    note right of PANT : El CU termina
-
-  end
-
+== Búsqueda del puesto (pasos 1 a 5) ==
+Consultor -> PANT : Selecciona "Orden de mérito"
+activate PANT
+Consultor -> PANT : Ingresa código, nombre y/o empresa\ny presiona "Buscar"
+PANT -> CTRL : GET /api/orden-merito/puestos?codigo&nombre&empresa
+activate CTRL
+CTRL -> SRV : buscarPuestos(codigo, nombre, empresa)
+activate SRV
+SRV -> SRV : valida que haya al menos un criterio
+SRV -> PDAO : buscar(codigo, nombre, empresa)
+PDAO --> SRV : List<Puesto>
+loop por cada puesto
+  SRV -> EDAO : findByPuestoIdOrderByFechaCreacionDesc(idPuesto)
+  note right of EDAO : Para informar candidatos y\ncuestionarios completos
 end
+SRV --> CTRL : List<PuestoEvaluadoResponse>
+deactivate SRV
+CTRL --> PANT : 200 OK
+deactivate CTRL
+PANT --> Consultor : Grilla de puestos
+
+== Evaluaciones del puesto (paso 6) ==
+Consultor -> PANT : Selecciona un puesto
+PANT -> CTRL : GET /api/orden-merito/puestos/{idPuesto}/evaluaciones
+activate CTRL
+CTRL -> SRV : listarEvaluaciones(idPuesto)
+activate SRV
+SRV -> PDAO : findById(idPuesto)
+SRV -> EDAO : findByPuestoIdOrderByFechaCreacionDesc(idPuesto)
+alt [6.A] El puesto no posee evaluaciones
+  SRV --> CTRL : ConflictoException
+  CTRL --> PANT : 409 {message}
+  PANT --> Consultor : "El puesto no posee evaluaciones"
+else Tiene evaluaciones
+  SRV --> CTRL : List<EvaluacionResponse>
+  deactivate SRV
+  CTRL --> PANT : 200 OK
+  deactivate CTRL
+  PANT --> Consultor : Lista de evaluaciones (o TODAS)
+end
+
+== Emisión (pasos 7 a 9) ==
+Consultor -> PANT : Elige las evaluaciones y presiona "Emitir"
+PANT -> CTRL : GET /api/orden-merito/puestos/{idPuesto}?evaluaciones=...
+activate CTRL
+CTRL -> SRV : emitir(idPuesto, idsEvaluaciones)
+activate SRV
+SRV -> PDAO : findById(idPuesto)
+SRV -> EDAO : findByPuestoIdOrderByFechaCreacionDesc(idPuesto)
+SRV -> OM ** : new OrdenMerito(puesto, evaluacionesSeleccionadas)
+note right of OM
+  - Completos que alcanzan las ponderaciones
+    mínimas del puesto, por puntaje descendente
+  - Completos que no las alcanzan
+  - Resto agrupado por estado (Incompleto,
+    Sin contestar, En proceso, Activo)
+end note
+SRV --> CTRL : OrdenMeritoResponse
+deactivate SRV
+CTRL --> PANT : 200 OK
+deactivate CTRL
+PANT --> Consultor : Muestra el reporte
+opt Presiona "Imprimir"
+  Consultor -> PANT : Presiona "Imprimir"
+  PANT --> Consultor : Impresión del navegador (window.print)
+end
+deactivate PANT
 
 @enduml

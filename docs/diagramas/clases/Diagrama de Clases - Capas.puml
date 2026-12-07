@@ -1,0 +1,252 @@
+@startuml DiagramaClasesCapas
+!pragma layout smetana
+title Capit@l Humano - Diagrama de clases: capas controller -> service -> dao
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 11
+left to right direction
+skinparam class {
+    BackgroundColor<<controller>> #F5EEF8
+    BorderColor<<controller>> #7D3C98
+    BackgroundColor<<service>> #FFF5EB
+    BorderColor<<service>> #7D4E00
+    BackgroundColor<<dao>> #FFF8E1
+    BorderColor<<dao>> #F57F17
+    BackgroundColor<<config>> #EBF5FB
+    BorderColor<<config>> #006EAF
+}
+
+note as N1
+  Cada capa conoce solo a la inmediatamente inferior.
+  Las dependencias se inyectan por constructor
+  (@RequiredArgsConstructor de Lombok).
+  Los controllers reciben y devuelven DTOs (paquete dto:
+  *Request / *Response) y responden con ResponseEntity.
+  Los errores los traduce GlobalExceptionHandler
+  (@RestControllerAdvice) a ErrorResponse {message, errores}.
+end note
+
+' ================= controller (@RestController) =================
+package controller {
+  class AutenticacionController <<controller>> {
+    /api/auth
+  }
+  class CandidatoController <<controller>> {
+    /api/candidatos
+  }
+  class CompetenciaController <<controller>> {
+    /api/competencias
+  }
+  class FactorController <<controller>> {
+    /api/factores
+  }
+  class PreguntaController <<controller>> {
+    /api/preguntas
+  }
+  class OpcionRespuestaController <<controller>> {
+    /api/opciones-respuesta
+  }
+  class PuestoController <<controller>> {
+    /api/puestos
+  }
+  class EmpresaController <<controller>> {
+    /api/empresas
+  }
+  class EvaluacionController <<controller>> {
+    /api/evaluaciones
+  }
+  class CuestionarioController <<controller>> {
+    /api/cuestionario
+  }
+  class OrdenMeritoController <<controller>> {
+    /api/orden-merito
+  }
+}
+
+' ================= service (@Service: lógica de negocio) =================
+package service {
+  class AutenticacionService <<service>> {
+    + iniciarSesion(request: LoginRequest): SesionResponse
+    + cerrarSesion(token: String): void
+  }
+  class CandidatoService <<service>> {
+    + buscar(apellido, nombre, nroCandidato): List<CandidatoResponse>
+    + importar(archivo: MultipartFile): ResultadoImportacionResponse
+  }
+  class CompetenciaService <<service>> {
+    + buscar(nombre): List<CompetenciaResponse>
+    + crear(request): CompetenciaResponse
+  }
+  class FactorService <<service>> {
+    + buscar(competencia, nombre): List<FactorResponse>
+    + listarPorCompetencia(idCompetencia): List<FactorResponse>
+    + crear(request): FactorResponse
+  }
+  class PreguntaService <<service>> {
+    + buscar(idCompetencia, idFactor, nombre): List<PreguntaResumenResponse>
+    + obtener(id): PreguntaResponse
+    + crear(request): PreguntaResponse
+    + modificar(id, request): PreguntaResponse
+    + darDeBaja(id, usuario): void
+  }
+  class OpcionRespuestaService <<service>> {
+    + buscar(nombre): List<OpcionRespuestaResponse>
+    + obtener(id): OpcionRespuestaResponse
+    + crear(request): OpcionRespuestaResponse
+  }
+  class PuestoService <<service>> {
+    + listarEmpresas(): List<EmpresaResponse>
+    + buscar(codigo, nombre, empresa): List<PuestoResumenResponse>
+    + obtener(id): PuestoResponse
+    + crear(request): PuestoResponse
+  }
+  class EvaluacionService <<service>> {
+    + verificarCandidatos(idsCandidatos): void
+    + obtenerCompetenciasPuesto(idPuesto): CompetenciasPuestoResponse
+    + generarClaves(idsCandidatos): List<CandidatoClaveResponse>
+    + crearEvaluacion(request, idConsultor): EvaluacionResponse
+    + exportarClaves(idEvaluacion): ArchivoGenerado
+  }
+  class CuestionarioService <<service>> {
+    + ingresar(idCuestionario): EstadoCuestionarioResponse
+    + iniciar(idCuestionario): EstadoCuestionarioResponse
+    + obtenerBloqueActual(idCuestionario): BloqueResponse
+    + responderBloque(idCuestionario, request): EstadoCuestionarioResponse
+  }
+  class OrdenMeritoService <<service>> {
+    + buscarPuestos(codigo, nombre, empresa): List<PuestoEvaluadoResponse>
+    + listarEvaluaciones(idPuesto): List<EvaluacionResponse>
+    + emitir(idPuesto, idsEvaluaciones): OrdenMeritoResponse
+  }
+  class GeneradorClaves <<service>> {
+    + generar(): String
+    + esValida(clave): boolean
+  }
+  class ExportadorExcel <<service>> {
+    + exportarClaves(titulo, candidatos): byte[]
+  }
+  class Validador {
+    + obligatorio(valor, campo): Validador
+    + largoMaximo(valor, maximo, campo): Validador
+    + error(condicion, mensaje): Validador
+    + validar(): void
+  }
+  class SesionService <<service>> {
+    + abrir(datos: Sesion): Sesion
+    + obtener(token): Optional<Sesion>
+    + cerrar(token): void
+  }
+  class PublicadorBajas <<service>>
+}
+
+' ================= dao (@Repository, Spring Data JPA) =================
+package dao {
+  interface "JpaRepository<T, ID>" as JpaRepository
+  interface CandidatoDao <<dao>> {
+    + findByTipoDocAndNroDoc(...)
+    + findByNroCandidato(...)
+    + buscar(apellido, nombre, nroCandidato)
+  }
+  interface CompetenciaDao <<dao>> {
+    + existsByCodigoIgnoreCase(...)
+    + findByActivoTrueAndNombreContaining...(...)
+  }
+  interface FactorDao <<dao>> {
+    + findByCompetenciaIdAndActivoTrue...(...)
+    + buscar(competencia, nombre)
+  }
+  interface PreguntaDao <<dao>> {
+    + findByFactorIdAndActivoTrue(idFactor)
+    + buscarPorCriterios(idCompetencia, idFactor, nombre)
+  }
+  interface OpcionRespuestaDao <<dao>> {
+    + existsByNombreIgnoreCase(...)
+  }
+  interface PuestoDao <<dao>> {
+    + existsByCodigoIgnoreCase(...)
+    + buscar(codigo, nombre, empresa)
+  }
+  interface EmpresaDao <<dao>>
+  interface ConsultorDao <<dao>> {
+    + findByUsuarioAndActivoTrue(usuario)
+  }
+  interface EvaluacionDao <<dao>> {
+    + findByPuestoIdOrderByFechaCreacionDesc(idPuesto)
+  }
+  interface CuestionarioDao <<dao>> {
+    + findByCandidatoTipoDocAndCandidatoNroDoc(...)
+  }
+  interface RegistroAuditoriaDao <<dao>>
+}
+
+' ================= config =================
+package config {
+  class SesionInterceptor <<config>> {
+    + preHandle(request, response, handler): boolean
+  }
+  class WebConfig <<config>>
+  class ConfiguracionCuestionario <<config>>
+  class RelojConfig <<config>> {
+    + reloj(): Clock
+  }
+}
+
+' ---------- herencia de los DAO ----------
+JpaRepository <|-- CandidatoDao
+JpaRepository <|-- CompetenciaDao
+JpaRepository <|-- FactorDao
+JpaRepository <|-- PreguntaDao
+JpaRepository <|-- OpcionRespuestaDao
+JpaRepository <|-- PuestoDao
+JpaRepository <|-- EmpresaDao
+JpaRepository <|-- ConsultorDao
+JpaRepository <|-- EvaluacionDao
+JpaRepository <|-- CuestionarioDao
+JpaRepository <|-- RegistroAuditoriaDao
+
+' ---------- controller -> service ----------
+AutenticacionController --> AutenticacionService
+CandidatoController --> CandidatoService
+CompetenciaController --> CompetenciaService
+CompetenciaController --> FactorService
+FactorController --> FactorService
+PreguntaController --> PreguntaService
+OpcionRespuestaController --> OpcionRespuestaService
+PuestoController --> PuestoService
+EmpresaController --> PuestoService
+EvaluacionController --> EvaluacionService
+CuestionarioController --> CuestionarioService
+OrdenMeritoController --> OrdenMeritoService
+
+' ---------- service -> dao ----------
+CandidatoService --> CandidatoDao
+CompetenciaService --> CompetenciaDao
+FactorService --> FactorDao
+FactorService --> CompetenciaDao
+PreguntaService --> PreguntaDao
+PreguntaService --> FactorDao
+PreguntaService --> OpcionRespuestaDao
+PreguntaService --> PublicadorBajas
+OpcionRespuestaService --> OpcionRespuestaDao
+PuestoService --> PuestoDao
+PuestoService --> EmpresaDao
+PuestoService --> CompetenciaDao
+EvaluacionService --> EvaluacionDao
+EvaluacionService --> PuestoDao
+EvaluacionService --> CandidatoDao
+EvaluacionService --> ConsultorDao
+EvaluacionService --> GeneradorClaves
+EvaluacionService --> ExportadorExcel
+EvaluacionService --> ConfiguracionCuestionario
+CuestionarioService --> CuestionarioDao
+CuestionarioService --> ConfiguracionCuestionario
+OrdenMeritoService --> PuestoDao
+OrdenMeritoService --> EvaluacionDao
+AutenticacionService --> SesionService
+note right of Validador : Lo usan todos los *Service\npara validar los datos de entrada\n(lanza ValidacionException -> 400).
+
+' ---------- config ----------
+WebConfig --> SesionInterceptor
+SesionInterceptor --> SesionService
+
+@enduml

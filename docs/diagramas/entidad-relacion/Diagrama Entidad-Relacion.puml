@@ -1,0 +1,214 @@
+@startuml DiagramaEntidadRelacion
+!pragma layout smetana
+title Capit@l Humano - Diagrama entidad-relación (generado desde api/src/main/resources/schema.sql)
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam class {
+    BackgroundColor #FFF8E1
+    BorderColor #F57F17
+}
+
+entity empresa {
+  * id_empresa : SERIAL <<PK>>
+  --
+  nombre : VARCHAR(100)
+  activo : BOOLEAN
+}
+
+entity consultor {
+  * id_consultor : SERIAL <<PK>>
+  --
+  * id_empresa : INTEGER <<FK>>
+  usuario : VARCHAR(15)
+  nombre : VARCHAR(100)
+  apellido : VARCHAR(100)
+  activo : BOOLEAN
+}
+
+entity candidato {
+  * id_candidato : SERIAL <<PK>>
+  --
+  nro_candidato : VARCHAR(20)
+  apellido : VARCHAR(100)
+  nombre : VARCHAR(100)
+  tipo_doc : VARCHAR(3)
+  nro_doc : VARCHAR(20)
+  fecha_nacimiento : DATE [0..1]
+  genero : CHAR(1) [0..1]
+  nacionalidad : VARCHAR(50) [0..1]
+  email : VARCHAR(100) [0..1]
+  escolaridad : VARCHAR(100) [0..1]
+  activo : BOOLEAN
+}
+
+entity puesto {
+  * id_puesto : SERIAL <<PK>>
+  --
+  * id_empresa : INTEGER <<FK>>
+  codigo : VARCHAR(20)
+  nombre : VARCHAR(100)
+  descripcion : VARCHAR(300) [0..1]
+  activo : BOOLEAN
+  fecha_baja : DATE [0..1]
+}
+
+entity competencia {
+  * id_competencia : SERIAL <<PK>>
+  --
+  codigo : VARCHAR(20)
+  nombre : VARCHAR(100)
+  descripcion : VARCHAR(300) [0..1]
+  tipo : VARCHAR(15)
+  activo : BOOLEAN
+}
+
+entity caracteristica_puesto {
+  * id_caracteristica : SERIAL <<PK>>
+  --
+  * id_puesto : INTEGER <<FK>>
+  * id_competencia : INTEGER <<FK>>
+  ponderacion_minima : NUMERIC(4,2)
+}
+
+entity factor {
+  * id_factor : SERIAL <<PK>>
+  --
+  * id_competencia : INTEGER <<FK>>
+  codigo : VARCHAR(20)
+  nombre : VARCHAR(100)
+  descripcion : VARCHAR(300) [0..1]
+  nro_orden : INTEGER
+  activo : BOOLEAN
+  fecha_baja : DATE [0..1]
+}
+
+entity opcion_de_respuesta {
+  * id_opcion : SERIAL <<PK>>
+  --
+  nombre : VARCHAR(100)
+  descripcion : VARCHAR(300) [0..1]
+  activo : BOOLEAN
+}
+
+entity item_opcion_de_respuesta {
+  * id_item : SERIAL <<PK>>
+  --
+  * id_opcion : INTEGER <<FK>>
+  orden : INTEGER
+  descripcion : VARCHAR(200)
+  activo : BOOLEAN
+}
+
+entity pregunta {
+  * id_pregunta : SERIAL <<PK>>
+  --
+  * id_factor : INTEGER <<FK>>
+  * id_opcion : INTEGER <<FK>>
+  nombre : VARCHAR(200)
+  enunciado : VARCHAR(500)
+  descripcion : VARCHAR(300) [0..1]
+  activo : BOOLEAN
+  fecha_baja : DATE [0..1]
+}
+
+entity ponderacion_item {
+  * id_ponderacion : SERIAL <<PK>>
+  --
+  * id_pregunta : INTEGER <<FK>>
+  * id_item : INTEGER <<FK>>
+  valor : NUMERIC(4,2)
+}
+
+entity evaluacion {
+  * id_evaluacion : SERIAL <<PK>>
+  --
+  * id_puesto : INTEGER <<FK>>
+  * id_consultor : INTEGER <<FK>>
+  fecha_creacion : TIMESTAMP
+  bloque_tamanio : INTEGER
+}
+
+entity cuestionario {
+  * id_cuestionario : SERIAL <<PK>>
+  --
+  * id_evaluacion : INTEGER <<FK>>
+  * id_candidato : INTEGER <<FK>>
+  clave : VARCHAR(8)
+  estado : VARCHAR(20)
+  fecha_inicio : TIMESTAMP [0..1]
+  fecha_fin : TIMESTAMP [0..1]
+  fecha_cambio_estado : TIMESTAMP
+  fecha_ultimo_acceso : TIMESTAMP [0..1]
+  cant_accesos : INTEGER
+  accesos_maximos : INTEGER
+  tiempo_max : INTEGER
+}
+
+entity pregunta_cuestionario {
+  * id_pregunta_cuest : SERIAL <<PK>>
+  --
+  * id_cuestionario : INTEGER <<FK>>
+  * id_pregunta : INTEGER <<FK>>
+  nro_orden : INTEGER
+  nro_bloque : INTEGER
+}
+
+entity respuesta_candidata {
+  * id_respuesta : SERIAL <<PK>>
+  --
+  * id_pregunta_cuest : INTEGER <<FK>>
+  * id_item : INTEGER <<FK>>
+  ponderacion : NUMERIC(4,2)
+}
+
+entity resultado_competencia {
+  * id_resultado_comp : SERIAL <<PK>>
+  --
+  * id_cuestionario : INTEGER <<FK>>
+  * id_competencia : INTEGER <<FK>>
+  puntaje_obtenido : NUMERIC(5,2)
+}
+
+entity resultado_factor {
+  * id_resultado_fact : SERIAL <<PK>>
+  --
+  * id_resultado_comp : INTEGER <<FK>>
+  * id_factor : INTEGER <<FK>>
+  puntaje_obtenido : NUMERIC(5,2)
+}
+
+entity registro_auditoria {
+  * id_auditoria : SERIAL <<PK>>
+  --
+  usuario : VARCHAR(50)
+  entidad : VARCHAR(50)
+  accion : VARCHAR(200)
+  fecha_hora : TIMESTAMP
+}
+
+candidato ||--o{ cuestionario
+competencia ||--o{ caracteristica_puesto
+competencia ||--o{ factor
+competencia ||--o{ resultado_competencia
+consultor ||--o{ evaluacion
+cuestionario ||--o{ pregunta_cuestionario
+cuestionario ||--o{ resultado_competencia
+empresa ||--o{ consultor
+empresa ||--o{ puesto
+evaluacion ||--o{ cuestionario
+factor ||--o{ pregunta
+factor ||--o{ resultado_factor
+item_opcion_de_respuesta ||--o{ ponderacion_item
+item_opcion_de_respuesta ||--o{ respuesta_candidata
+opcion_de_respuesta ||--o{ item_opcion_de_respuesta
+opcion_de_respuesta ||--o{ pregunta
+pregunta ||--o{ ponderacion_item
+pregunta ||--o{ pregunta_cuestionario
+pregunta_cuestionario ||--o{ respuesta_candidata
+puesto ||--o{ caracteristica_puesto
+puesto ||--o{ evaluacion
+resultado_competencia ||--o{ resultado_factor
+
+@enduml

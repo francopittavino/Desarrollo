@@ -1,293 +1,116 @@
 @startuml CU026_CompletarCuestionario
+title CU026 - Completar Cuestionario (con patrón State)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
 
 actor Candidato
-boundary "Pantalla\nCompletar Cuestionario" as PANT
-control "Gestor\nCuestionario" as GCUE
-participant "cuestionario" as CUES
-participant "estadoActual" as EST
-participant "evaluacion" as EVAL
-participant "puesto" as PUES
-participant "competencia" as COMP
-participant "factor" as FACT
-database "Cuestionario\nDAO" as CDAO
+boundary ":CuestionarioPage\n(app/cuestionario)" as PANT
+control ":CuestionarioController" as CTRL
+control ":CuestionarioService" as SRV
+database ":CuestionarioDao" as DAO
+participant "c:Cuestionario" as CUES
+participant "estado:EstadoCuestionario" as EST
 
 note over Candidato, PANT
-  El candidato ya se autenticó en el CU001
-  (tipo y nro de documento + clave).
-  El CU001 dejó en la sesión del candidato el
-  cuestionarioDTO (GestorAutenticacion.autenticarCandidato
-  devuelve CuestionarioDTO), de donde sale el idCuestionario.
+  Precondición: el candidato ingresó con su
+  documento y clave (CU001, estrategia
+  AutenticacionCandidato). Cada request lleva
+  el token; SesionInterceptor deja la Sesion
+  con el idCuestionario.
 end note
 
-note over GCUE, CDAO
-  Cada operación del gestor recupera el cuestionario con
-  buscarPorId(cuestionarioDTO.idCuestionario) y, antes de
-  volver, actualiza el cuestionarioDTO (estado, cantBloques,
-  bloqueActual). Para no repetirlo se muestra solo en el paso 1.
-end note
-
-Candidato -> PANT : Ingresa a completar el cuestionario
-PANT -> GCUE : verificarTiempo(cuestionarioDTO)
-GCUE -> CDAO : buscarPorId(cuestionarioDTO.idCuestionario)
-CDAO --> GCUE : cuestionario
-GCUE -> CUES : registrarAcceso()
-note right of CUES
-  Incrementa la cantidad de accesos y
-  actualiza la fecha del último acceso.
-end note
-GCUE -> CUES : superaTiempoMaximo()
-CUES -> EST : verificarTiempo(cuestionario)
-
-note right of EST
-  Se toma la fecha y hora actual y se le resta
-  la fecha y hora de la primera vez que ingresó.
-  Si es mayor al tiempo máximo (o se superó la
-  cantidad máxima de accesos) el estado hace
-  el cambio que corresponda.
-end note
-
-alt 1.A Cuestionario "En Proceso" que superó el tiempo máximo para completarlo\n(o la cantidad máxima de accesos)
-
-  create participant "estadoIncompleto" as EINC
-  EST --> EINC : <<crear>>
-  EST -> CUES : setEstadoActual(estadoIncompleto)
-  EST -> CUES : setFechaCambioEstado(ahora)
-  EST --> CUES : true
-  CUES --> GCUE : true
-  GCUE -> CDAO : guardar(cuestionario)
-  GCUE --> PANT : false
-  PANT --> Candidato : "Se superó el tiempo máximo para completar el cuestionario"
-  note right of PANT : El CU finaliza
-
-else 1.B Cuestionario "Activo" que superó el tiempo máximo permitido para ese estado
-
-  create participant "estadoSinContestar" as ESC
-  EST --> ESC : <<crear>>
-  EST -> CUES : setEstadoActual(estadoSinContestar)
-  EST -> CUES : setFechaCambioEstado(ahora)
-  EST --> CUES : true
-  CUES --> GCUE : true
-  GCUE -> CDAO : guardar(cuestionario)
-  GCUE --> PANT : false
-  PANT --> Candidato : "Se superó el tiempo máximo permitido para el cuestionario"
-  note right of PANT : El CU finaliza
-
-else El cuestionario está dentro del tiempo permitido
-
-  EST --> CUES : false
-  CUES --> GCUE : false
-  GCUE -> CDAO : guardar(cuestionario)
-  GCUE --> PANT : true
-
-  PANT -> GCUE : obtenerEstado(cuestionarioDTO)
-  GCUE -> CUES : getNombreEstado()
-  CUES -> EST : getNombreEstado()
-  EST --> CUES : nombre
-  CUES --> GCUE : nombre
-  GCUE -> CUES : getPrimerBloqueSinResponder()
-  CUES --> GCUE : nroBloque
-  GCUE --> PANT : estado
-
-  alt 1.C El actor ya había ingresado a completar el cuestionario ("En Proceso")
-
-    note right of PANT
-      Se recupera el cuestionario tal cual se generó
-      la primera vez y se posiciona en el primer
-      bloque que todavía no fue respondido
-      (cuestionarioDTO.bloqueActual).
-      El CU continúa en el paso 5.
-    end note
-
-  else El cuestionario está "Activo" (primer ingreso)
-
-    PANT -> GCUE : obtenerInstrucciones()
-    GCUE --> PANT : instrucciones
-    note right of GCUE
-      Las instrucciones y los parámetros (cantidad de
-      preguntas por bloque, tiempo máximo, cantidad
-      máxima de accesos) se toman del repositorio de
-      configuraciones del sistema.
-    end note
-    PANT --> Candidato : Muestra la pantalla "Cuestionario - Instrucciones"\ncon los botones "Aceptar" y "Cancelar"
-
-    alt 2.A El actor presiona "Cancelar"
-
-      Candidato -> PANT : Presiona "Cancelar"
-      PANT --> Candidato : Cierra la pantalla
-      note right of PANT : El CU termina
-
-    else El actor lee las instrucciones y presiona "Aceptar"
-
-      Candidato -> PANT : Presiona "Aceptar"
-      PANT -> GCUE : iniciarCuestionario(cuestionarioDTO)
-      GCUE -> CUES : getEvaluacion()
-      CUES --> GCUE : evaluacion
-      GCUE -> EVAL : getPuesto()
-      EVAL --> GCUE : puesto
-      GCUE -> PUES : getCompetencias()
-      PUES --> GCUE : competencias
-
-      loop por cada competencia a evaluar
-        GCUE -> COMP : getFactores()
-        COMP --> GCUE : factores
-        loop por cada factor de la competencia
-          GCUE -> FACT : tieneSuficientesPreguntas()
-          FACT --> GCUE : true / false
-          opt el factor tiene al menos 2 preguntas
-            GCUE -> FACT : getPreguntasActivas()
-            FACT --> GCUE : preguntas (con sus opciones de respuesta)
-            GCUE -> GCUE : elegirAlAzar(preguntas, 2)
-          end
-        end
-      end
-
-      GCUE -> GCUE : mezclar(preguntasElegidas)
-      GCUE -> EVAL : getBloqueTamanio()
-      EVAL --> GCUE : preguntasPorBloque
-
-      loop por cada pregunta elegida
-        create participant "preguntaCuestionario" as PCUE
-        GCUE --> PCUE : <<crear>>(pregunta, nroOrden, nroBloque)
-        GCUE -> CUES : agregarPregunta(preguntaCuestionario)
-      end
-
-      note right of GCUE
-        Se toman 2 preguntas al azar por cada factor
-        (que tenga al menos 2 preguntas) de cada
-        competencia. Las preguntas se mezclan y se
-        agrupan en bloques según el parámetro de
-        cantidad de preguntas por paso.
-      end note
-
-      GCUE -> CUES : setFechaInicio(ahora)
-      create participant "estadoEnProceso" as EPRO
-      GCUE --> EPRO : <<crear>>
-      GCUE -> CUES : setEstadoActual(estadoEnProceso)
-      GCUE -> CUES : setFechaCambioEstado(ahora)
-      GCUE -> CDAO : guardar(cuestionario)
-      GCUE --> PANT : ok
-
-    end
-
-  end
-
-  loop mientras queden bloques sin responder
-
-    PANT -> GCUE : obtenerBloque(cuestionarioDTO, nroBloque)
-    GCUE -> CUES : getPreguntasBloque(nroBloque)
-    CUES --> GCUE : preguntasBloque
-    GCUE --> PANT : listaPreguntasDTO
-    PANT --> Candidato : Muestra el paso del wizard con el bloque\nde preguntas y sus opciones de respuesta
-
-    loop mientras el actor no responda todas las preguntas del bloque
-      Candidato -> PANT : Contesta las preguntas y presiona\n"Siguiente" (o "Finalizar" si es el último paso)
-      PANT -> PANT : validarRespuestas()
-      alt 6.A El actor no respondió a todas las preguntas
-        PANT --> Candidato : Muestra qué preguntas no fueron respondidas\n(mantiene el bloque y las respuestas ya cargadas)
-      end
-    end
-
-    PANT -> GCUE : guardarRespuestas(cuestionarioDTO, respuestas)
-    GCUE -> CUES : superaTiempoMaximo()
-    CUES -> EST : verificarTiempo(cuestionario)
-
-    note right of GCUE
-      Se vuelve a verificar el tiempo antes de guardar:
-      puede vencerse mientras el candidato responde.
-      respuestas: Map<idPreguntaCuestionario, idItemOpcion>.
-    end note
-
-    alt Se superó el tiempo máximo mientras respondía (1.A)
-
-      create participant "estadoIncompleto" as EINC2
-      EST --> EINC2 : <<crear>>
-      EST -> CUES : setEstadoActual(estadoIncompleto)
-      EST -> CUES : setFechaCambioEstado(ahora)
-      EST --> CUES : true
-      CUES --> GCUE : true
-      GCUE -> CDAO : guardar(cuestionario)
-      GCUE --> PANT : false
-      PANT --> Candidato : "Se superó el tiempo máximo para completar el cuestionario"
-      note right of PANT : El CU finaliza
-
-    else Dentro del tiempo
-
-      EST --> CUES : false
-      CUES --> GCUE : false
-      GCUE -> CUES : responder(respuestas)
-      CUES -> EST : responder(cuestionario, respuestas)
-      note right of EST
-        El estado solo valida que se pueda
-        responder ("En Proceso"); no crea
-        las respuestas.
-      end note
-      EST --> CUES : ok
-      loop por cada respuesta del bloque
-        CUES -> CUES : getPreguntaCuestionario(idPreguntaCuestionario)
-        create participant "respuestaCandidata" as RESP
-        CUES --> RESP : <<crear>>(itemOpcion, ponderacion)
-        CUES -> PCUE : setRespuesta(respuestaCandidata)
-      end
-      CUES --> GCUE : ok
-      GCUE -> CDAO : guardar(cuestionario)
-      GCUE --> PANT : true
-
-    end
-
-    note right of PANT
-      Una vez guardado el bloque el candidato
-      no puede volver a verlo ni modificarlo.
-    end note
-
-    alt 8.A Existen más bloques de preguntas
-      PANT --> Candidato : Presenta la siguiente pantalla del wizard
-    end
-
-  end
-
-  == 8. Es el último paso del wizard ==
-
-  PANT -> GCUE : finalizarCuestionario(cuestionarioDTO)
-  GCUE -> CUES : getPrimerBloqueSinResponder()
-  CUES --> GCUE : 0 (no quedan bloques sin responder)
-  GCUE -> GCUE : calcularPuntajes(cuestionario)
-
-  loop por cada competencia del puesto
-    GCUE -> CUES : getFactoresEvaluados(competencia)
-    CUES --> GCUE : factores
-    create participant "resultadoCompetencia" as RCOM
-    GCUE --> RCOM : <<crear>>(competencia)
-    loop por cada factor evaluado de la competencia
-      GCUE -> CUES : getRespuestasFactor(factor)
-      CUES --> GCUE : respuestas
-      create participant "resultadoFactor" as RFAC
-      GCUE --> RFAC : <<crear>>(factor, sumaPonderaciones / 2)
-      GCUE -> RCOM : agregarResultadoFactor(resultadoFactor)
-    end
-    GCUE -> RCOM : setPuntajeObtenido(sumaTotalesFactores / cantFactores)
-    GCUE -> CUES : agregarResultado(resultadoCompetencia)
-  end
-
-  note right of GCUE
-    Algoritmo (3) del CU:
-    total factor = suma de ponderaciones de las
-    opciones elegidas en sus preguntas / 2.
-    total competencia = suma de los totales de sus
-    factores / cantidad de factores evaluados.
+== Ingreso (pasos 1 y 2) ==
+Candidato -> PANT : Ingresa al cuestionario
+activate PANT
+PANT -> CTRL : POST /api/cuestionario/ingreso
+activate CTRL
+CTRL -> SRV : ingresar(sesion.idCuestionario)
+activate SRV
+SRV -> DAO : findById(idCuestionario)
+DAO --> SRV : c
+SRV -> CUES : estaVigente()
+CUES -> EST : esVigente()
+alt El cuestionario ya terminó (Completo, Incompleto o Sin contestar)
+  SRV --> CTRL : estado + "no puede completarse"
+  CTRL --> PANT : 200 OK
+  PANT --> Candidato : Informa el estado y no deja continuar
+else Activo o En proceso
+  SRV -> CUES : registrarAcceso(ahora)
+  SRV -> CUES : verificarVencimiento(ahora, diasMaxActivo)
+  CUES -> EST : verificarVencimiento(c, ahora, diasMaxActivo)
+  note right of EST
+    [1.A] Activo: más de N días sin ingresar -> Sin contestar
+    [1.B] En proceso: superó el tiempo máximo o
+    los accesos permitidos -> Incompleto
   end note
-
-  GCUE -> CUES : finalizar()
-  CUES -> EST : finalizar(cuestionario)
-  create participant "estadoCompleto" as ECOM
-  EST --> ECOM : <<crear>>
-  EST -> CUES : setEstadoActual(estadoCompleto)
-  EST -> CUES : setFechaFin(ahora)
-  EST --> CUES : ok
-  CUES --> GCUE : ok
-  GCUE -> CDAO : guardar(cuestionario)
-  GCUE --> PANT : ok
-  PANT --> Candidato : "El cuestionario ha sido completado con éxito"
-
+  SRV -> DAO : save(c)
+  SRV --> CTRL : EstadoCuestionarioResponse
+  deactivate SRV
+  CTRL --> PANT : 200 OK
+  deactivate CTRL
 end
+
+alt Estado ACTIVO (primer ingreso)
+  PANT --> Candidato : Muestra las instrucciones
+  Candidato -> PANT : Presiona "Comenzar"
+  PANT -> CTRL : POST /api/cuestionario/iniciar
+  activate CTRL
+  CTRL -> SRV : iniciar(idCuestionario)
+  activate SRV
+  SRV -> SRV : elige al azar 2 preguntas por factor\nde cada competencia del puesto y las mezcla
+  SRV -> CUES : iniciar(preguntas, preguntasPorBloque, ahora)
+  CUES -> EST : iniciar(c, ahora)
+  note right of EST : EstadoActivo: fechaInicio = ahora\ny cambiarEstado(EN_PROCESO)
+  CUES -> CUES : crea las PreguntaCuestionario\nagrupadas en bloques
+  SRV -> DAO : save(c)
+  SRV --> CTRL : EstadoCuestionarioResponse
+  deactivate SRV
+  CTRL --> PANT : 200 OK
+  deactivate CTRL
+end
+
+== Bloques de preguntas (pasos 4 a 8) ==
+loop mientras queden bloques sin responder
+  PANT -> CTRL : GET /api/cuestionario/bloque
+  CTRL -> SRV : obtenerBloqueActual(idCuestionario)
+  SRV -> CUES : getPrimerBloqueSinResponder()
+  SRV --> CTRL : BloqueResponse
+  CTRL --> PANT : 200 OK
+  PANT --> Candidato : Muestra las preguntas del bloque\ncon sus opciones de respuesta
+  Candidato -> PANT : Responde y presiona "Siguiente"
+  PANT -> CTRL : POST /api/cuestionario/bloque (respuestas)
+  activate CTRL
+  CTRL -> SRV : responderBloque(idCuestionario, request)
+  activate SRV
+  SRV -> CUES : verificarVencimiento(ahora, diasMaxActivo)
+  alt Se venció el tiempo mientras respondía
+    SRV -> DAO : save(c)
+    SRV --> CTRL : estado INCOMPLETO + mensaje
+    CTRL --> PANT : 200 OK
+    PANT --> Candidato : "El tiempo para completar el cuestionario finalizó"
+  else [6.A] Faltan preguntas por responder
+    SRV --> CTRL : ValidacionException
+    CTRL --> PANT : 400 {message}
+    PANT --> Candidato : Marca las preguntas sin responder
+  else Bloque completo
+    SRV -> CUES : responder(respuestas)
+    CUES -> EST : responder(c)
+    alt Era el último bloque
+      SRV -> CUES : finalizar(ahora)
+      CUES -> EST : finalizar(c, ahora)
+      note right of EST : EstadoEnProceso: fechaFin = ahora\ny cambiarEstado(COMPLETO)
+      CUES -> CUES : calcularResultados()
+      note right of CUES : ResultadoCompetencia y\nResultadoFactor por cada\ncompetencia evaluada
+    end
+    SRV -> DAO : save(c)
+    SRV --> CTRL : EstadoCuestionarioResponse
+    deactivate SRV
+    CTRL --> PANT : 200 OK
+    deactivate CTRL
+  end
+end
+
+PANT --> Candidato : "El cuestionario se completó correctamente"
+deactivate PANT
 
 @enduml

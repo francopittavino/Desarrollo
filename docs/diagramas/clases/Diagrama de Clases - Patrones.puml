@@ -1,0 +1,147 @@
+@startuml DiagramaClasesPatrones
+!pragma layout smetana
+title Capit@l Humano - Diagrama de clases: patrones de diseño
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+
+' ===================== Strategy (CU001) =====================
+package "Strategy - Autenticación (CU001)" {
+  class AutenticacionService {
+    - estrategias: Map<TipoAcceso, EstrategiaAutenticacion>
+    + iniciarSesion(request: LoginRequest): SesionResponse
+    + cerrarSesion(token: String): void
+  }
+  interface EstrategiaAutenticacion <<strategy>> {
+    + getTipo(): TipoAcceso
+    + autenticar(request: LoginRequest): Sesion
+  }
+  class AutenticacionConsultor {
+    + autenticar(request): Sesion
+  }
+  class AutenticacionCandidato {
+    + autenticar(request): Sesion
+  }
+  interface ServicioLdap {
+    + validarCredenciales(usuario, password): boolean
+  }
+  class LdapSimulado
+  enum TipoAcceso {
+    CONSULTOR
+    CANDIDATO
+  }
+  AutenticacionService o--> "2" EstrategiaAutenticacion : contexto
+  EstrategiaAutenticacion <|.. AutenticacionConsultor
+  EstrategiaAutenticacion <|.. AutenticacionCandidato
+  AutenticacionConsultor --> ServicioLdap
+  ServicioLdap <|.. LdapSimulado
+  AutenticacionConsultor ..> ConsultorDao
+  AutenticacionCandidato ..> CuestionarioDao
+  note bottom of AutenticacionService
+    Spring inyecta todas las implementaciones
+    de EstrategiaAutenticacion y se elige
+    la que corresponde a request.tipoAcceso.
+  end note
+}
+
+' ===================== Observer (CU023) =====================
+package "Observer - Auditoría de bajas (CU023)" {
+  class PublicadorBajas <<sujeto>> {
+    - observadores: List<ObservadorBaja>
+    + agregarObservador(o: ObservadorBaja): void
+    + quitarObservador(o: ObservadorBaja): void
+    + notificar(evento: EventoBaja): void
+  }
+  interface ObservadorBaja <<observer>> {
+    + notificarBaja(evento: EventoBaja): void
+  }
+  class AuditoriaObserver {
+    + notificarBaja(evento): void
+  }
+  class LogBajasObserver {
+    + notificarBaja(evento): void
+  }
+  class EventoBaja {
+    - usuario: String
+    - entidad: String
+    - idEntidad: Integer
+    - descripcion: String
+    - fechaHora: LocalDateTime
+  }
+  class PreguntaService {
+    + darDeBaja(id, usuario): void
+  }
+  PreguntaService --> PublicadorBajas : notifica la baja
+  PublicadorBajas o--> "*" ObservadorBaja
+  ObservadorBaja <|.. AuditoriaObserver
+  ObservadorBaja <|.. LogBajasObserver
+  AuditoriaObserver --> RegistroAuditoriaDao : guarda RegistroAuditoria
+  PublicadorBajas ..> EventoBaja
+}
+
+' ===================== State + Factory (CU025/CU026) =====================
+package "State + Factory - Ciclo de vida del cuestionario (CU025, CU026)" {
+  class Cuestionario {
+    - estado: EstadoCuestionario
+    + iniciar(...): void
+    + responder(...): void
+    + finalizar(ahora): void
+    + cambiarEstado(nuevo, fecha): void
+  }
+  interface EstadoCuestionario <<state>> {
+    + iniciar(c, ahora): void
+    + responder(c): void
+    + finalizar(c, ahora): void
+    + verificarVencimiento(c, ahora, diasMaxActivo): boolean
+    + esVigente(): boolean
+  }
+  class EstadoActivo
+  class EstadoEnProceso
+  abstract class EstadoFinal
+  class EstadoCompleto
+  class EstadoIncompleto
+  class EstadoSinContestar
+  class EstadoCuestionarioFactory <<factory>> {
+    + {static} crear(nombre: String): EstadoCuestionario
+  }
+  Cuestionario o--> "1" EstadoCuestionario : delega en
+  EstadoCuestionario <|.. EstadoActivo
+  EstadoCuestionario <|.. EstadoEnProceso
+  EstadoCuestionario <|.. EstadoFinal
+  EstadoFinal <|-- EstadoCompleto
+  EstadoFinal <|-- EstadoIncompleto
+  EstadoFinal <|-- EstadoSinContestar
+  EstadoCuestionarioFactory ..> EstadoCuestionario : crea a partir\ndel valor de la BD
+  note right of EstadoActivo
+    Activo -> En proceso -> Completo
+    Activo/En proceso -> Incompleto o
+    Sin contestar (vencimiento)
+  end note
+}
+
+' ===================== DAO =====================
+package "DAO - Acceso a datos" {
+  interface "JpaRepository<T, ID>" as JpaRepository
+  interface ConsultorDao <<dao>>
+  interface CuestionarioDao <<dao>>
+  interface RegistroAuditoriaDao <<dao>>
+  JpaRepository <|-- ConsultorDao
+  JpaRepository <|-- CuestionarioDao
+  JpaRepository <|-- RegistroAuditoriaDao
+  note bottom of JpaRepository
+    Los 11 DAO del paquete dao extienden JpaRepository:
+    Spring Data genera la implementación (consultas
+    derivadas y JPQL con @Query). Los services solo
+    conocen la interfaz del DAO.
+  end note
+}
+
+' ===================== Builder =====================
+note as Builder
+  <b>Builder</b> (Lombok @Builder): las entidades del dominio,
+  los DTO, Sesion y EventoBaja se construyen con
+  Clase.builder().campo(valor).build().
+end note
+
+@enduml

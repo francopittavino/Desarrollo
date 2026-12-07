@@ -1,9 +1,8 @@
 @startuml DiagramaDespliegue
 !pragma layout smetana
+title Capit@l Humano - Diagrama de despliegue (ejecución local)
 left to right direction
 skinparam defaultFontSize 12
-skinparam nodesep 60
-skinparam ranksep 80
 skinparam shadowing false
 skinparam node {
     BackgroundColor #FFFFFF
@@ -18,63 +17,40 @@ skinparam artifact {
     BackgroundColor #FFF5EB
     BorderColor #D9822B
 }
-skinparam note {
-    BackgroundColor #FFFFFF
-    BorderColor #666666
+
+node "PC del Consultor / Candidato" <<device>> as PC {
+  node "Navegador web" <<executionEnvironment>> as NAV
 }
 
-' Descriptor: tipos de nodos (no instancias concretas)
-
-node "Sistema de Gestión\nde Candidatos y CV" <<device>> as SGC
-
-node "PC del Consultor" <<device>> as PCC {
-  node "Navegador web" <<executionEnvironment>> as NAVC
-}
-
-node "Impresora" <<device>> as IMP
-
-node "PC del Candidato" <<device>> as PCA {
-  node "Navegador web" <<executionEnvironment>> as NAVA
+node "Servidor frontend" <<device>> as SFRONT {
+  node "Node.js 20.9+" <<executionEnvironment>> as NODE {
+    artifact "frontend (Next.js 16)\npuerto 3000" as NEXT
+    artifact ".env.local\n(NEXT_PUBLIC_API_URL)" as ENV
+  }
 }
 
 node "Servidor de aplicaciones" <<device>> as SAPP {
-  node "JVM 21" <<executionEnvironment>> as JVM {
-    node "Tomcat 10" <<executionEnvironment>> as TOM {
-      artifact "capital-humano.war" as WAR <<artifact>>
-      artifact "configuracion.properties" as CONF <<artifact>>
-    }
-    artifact "finalizar-cuestionarios.jar" as BAT <<artifact>>
+  node "JVM (Java 25)" <<executionEnvironment>> as JVM {
+    artifact "capitalhumano.jar\n(Spring Boot, Tomcat embebido)\npuerto 8080" as JAR
+    artifact "application.properties" as PROPS
   }
 }
 
 node "Servidor de BD" <<device>> as SBD {
-  node "PostgreSQL 16" <<executionEnvironment>> as PG {
-    artifact "esquema_capital_humano.sql" as SQL <<artifact>>
+  node "PostgreSQL 14+" <<executionEnvironment>> as PG {
+    artifact "schema.sql + data.sql\n(base capital_humano)" as SQL
   }
 }
 
-node "Servidor LDAP\nde la organización" <<device>> as LDAP
-node "Servicio externo de IA" <<device>> as IA
-
-note bottom of SGC
-  No se conecta con el servidor: el consultor
-  descarga el CSV de ese sistema y lo importa
-  (CU006), y exporta los resultados en CSV (CU007).
+note bottom of SAPP
+  El LDAP de la organización se simula
+  (LdapSimulado). Los candidatos se importan
+  desde un archivo CSV (CU006) y las claves se
+  exportan en Excel (CU025).
 end note
 
-note left of PCA
-  El candidato responde el cuestionario desde
-  su casa o desde una PC de la consultora
-  (CU001, CU026).
-end note
-
-' Camino de comunicación: protocolo y multiplicidad de cada extremo (origen  destino)
-SGC -- PCC : <<archivo CSV>>\n1          1..*
-IMP -- PCC : <<USB>>\n1          1..*
-PCC -- SAPP : <<HTTPS>>\n1..*          1
-PCA -- SAPP : <<HTTPS>>\n1..*          1
-SAPP -- SBD : <<JDBC>>\n1          1
-SAPP -- LDAP : <<LDAP>>\n1          1
-SAPP -- IA : <<HTTPS>>\n1          1
+NAV -- NEXT : <<HTTP>>\npáginas
+NAV -- JAR : <<HTTP / JSON>>\nAPI REST /api/**
+JAR -- PG : <<JDBC>>\nSpring Data JPA
 
 @enduml

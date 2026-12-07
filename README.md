@@ -9,7 +9,7 @@ competencias mediante cuestionarios.
 | [`frontend/`](frontend) | Frontend Next.js 16 (App Router, TypeScript, Tailwind) |
 | [`api/src/main/resources/schema.sql`](api/src/main/resources/schema.sql) | Script de creación de tablas (PostgreSQL) |
 | [`api/src/main/resources/data.sql`](api/src/main/resources/data.sql) | Script de datos iniciales (seed) |
-| [`docs/diagramas/`](docs/diagramas) | Diagramas de clases, secuencia, DER y despliegue del TP de Diseño |
+| [`docs/diagramas/`](docs/diagramas) | Diagramas de clases, secuencia, entidad-relación y despliegue (reflejan el código) |
 
 ## Requisitos
 
@@ -203,13 +203,12 @@ frontend (Next.js)  ──HTTP/JSON──▶  controller ─▶ service ─▶ d
 ```
 
 - **controller**: endpoints REST; reciben y devuelven DTOs y no tienen lógica de negocio.
-- **service**: lógica de negocio (los *gestores* del diseño), independiente de la presentación.
+- **service**: lógica de negocio (cumplen el rol de los *gestores*), independiente de la presentación.
 - **dao**: patrón DAO con Spring Data JPA (`JpaRepository`, consultas derivadas y JPQL).
-- **domain**: entidades JPA del diagrama de clases (Lombok).
+- **domain**: entidades JPA (Lombok).
 - **exception**: excepciones propias y `GlobalExceptionHandler` (`@RestControllerAdvice`).
 
-Correspondencia con el diseño: cada *Pantalla* del diagrama es una página de `frontend/app`, cada *Gestor* es un
-`*Service` y cada *DAO* un `*Dao`.
+Cada pantalla es una página de `frontend/app`.
 
 ### Patrones de diseño
 
@@ -220,12 +219,22 @@ Correspondencia con el diseño: cada *Pantalla* del diagrama es una página de `
 | **Strategy** | Autenticación del CU001: `EstrategiaAutenticacion` con `AutenticacionConsultor` y `AutenticacionCandidato` |
 | **Observer** | Auditoría de bajas (CU023): `PublicadorBajas` notifica a los `ObservadorBaja` (`AuditoriaObserver`, `LogBajasObserver`) |
 | **DAO** | Paquete `dao`: acceso a datos separado de la lógica de negocio |
+| **Builder** | `@Builder` de Lombok en entidades, DTO, `Sesion` y `EventoBaja` (por ejemplo `Pregunta.builder()...build()` en el CU021) |
 
-## Diagramas (TP de Diseño de Sistemas)
+## Diagramas
 
-- Clases: [`docs/diagramas/clases`](docs/diagramas/clases)
-- Secuencia: CU020, CU021, CU023, CU025, CU026, CU028 en [`docs/diagramas/secuencia`](docs/diagramas/secuencia)
-- Entidad-relación: [`docs/diagramas/entidad-relacion`](docs/diagramas/entidad-relacion)
+Los diagramas reflejan el código de este repositorio. El TP de Diseño de Sistemas se usó como guía.
+
+- Clases: [`docs/diagramas/clases`](docs/diagramas/clases), en tres vistas:
+  - **Dominio**: entidades, enumeraciones y el patrón State con su Factory.
+  - **Capas**: controllers, services y DAO, con sus dependencias.
+  - **Patrones**: Strategy, Observer, State + Factory, DAO y Builder.
+- Secuencia: CU020, CU021, CU023, CU025, CU026 y CU028 en [`docs/diagramas/secuencia`](docs/diagramas/secuencia)
+- Entidad-relación (generado desde `schema.sql`): [`docs/diagramas/entidad-relacion`](docs/diagramas/entidad-relacion)
 - Despliegue: [`docs/diagramas/despliegue`](docs/diagramas/despliegue)
 
-Cada diagrama está como imagen (`.png`) y como fuente PlantUML (`.puml`).
+Cada diagrama está como fuente PlantUML (`.puml`) y como imagen (`.png`). Para regenerar las imágenes:
+
+```bash
+java -jar plantuml.jar -charset UTF-8 -tpng "docs/diagramas/**/*.puml"
+```

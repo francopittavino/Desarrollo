@@ -1,0 +1,282 @@
+@startuml DiagramaClasesDominio
+!pragma layout smetana
+title Capit@l Humano - Diagrama de clases: dominio (paquete domain)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam class {
+    BackgroundColor<<entidad>> #EAF4E8
+    BorderColor<<entidad>> #3D5A00
+    HeaderBackgroundColor<<entidad>> #D5E8D4
+    BackgroundColor<<enum>> #F5F5F5
+    BorderColor<<enum>> #555555
+    BackgroundColor<<state>> #F3E5F5
+    BorderColor<<state>> #7B1FA2
+    BackgroundColor<<factory>> #FFF3E0
+    BorderColor<<factory>> #E65100
+}
+hide <<entidad>> circle
+
+note as N1
+  Entidades JPA (@Entity) con Lombok
+  (@Getter, @Setter, @Builder, constructores).
+  Las tablas las crea schema.sql.
+end note
+
+' ---------------- Organización ----------------
+class Empresa <<entidad>> {
+  - id: Integer
+  - nombre: String
+  - activo: boolean
+}
+
+class Consultor <<entidad>> {
+  - id: Integer
+  - usuario: String
+  - nombre: String
+  - apellido: String
+  - activo: boolean
+}
+
+' ---------------- Competencias y preguntas ----------------
+class Competencia <<entidad>> {
+  - id: Integer
+  - codigo: String
+  - nombre: String
+  - descripcion: String
+  - tipo: TipoCompetencia
+  - activo: boolean
+  + getFactoresActivos(): List<Factor>
+  + getFactoresEvaluables(): List<Factor>
+  + puedeEvaluarse(): boolean
+}
+
+class Factor <<entidad>> {
+  + {static} PREGUNTAS_POR_FACTOR: int = 2
+  - id: Integer
+  - codigo: String
+  - nombre: String
+  - descripcion: String
+  - nroOrden: Integer
+  - activo: boolean
+  - fechaBaja: LocalDate
+  + getPreguntasActivas(): List<Pregunta>
+  + tieneSuficientesPreguntas(): boolean
+}
+
+class Pregunta <<entidad>> {
+  - id: Integer
+  - nombre: String
+  - enunciado: String
+  - descripcion: String
+  - activo: boolean
+  - fechaBaja: LocalDate
+  + asignarPonderaciones(valoresPorItem: Map<Integer, Double>): void
+  + getValorPonderacion(idItem: Integer): double
+  + darDeBaja(): void
+}
+
+class PonderacionItem <<entidad>> {
+  - id: Integer
+  - valor: Double
+}
+
+class OpcionDeRespuesta <<entidad>> {
+  - id: Integer
+  - nombre: String
+  - descripcion: String
+  - activo: boolean
+  + agregarItem(orden: Integer, descripcion: String): void
+  + getItemsActivos(): List<ItemOpcionDeRespuesta>
+}
+
+class ItemOpcionDeRespuesta <<entidad>> {
+  - id: Integer
+  - orden: Integer
+  - descripcion: String
+  - activo: boolean
+}
+
+' ---------------- Puestos ----------------
+class Puesto <<entidad>> {
+  - id: Integer
+  - codigo: String
+  - nombre: String
+  - descripcion: String
+  - activo: boolean
+  - fechaBaja: LocalDate
+  + agregarCaracteristica(competencia: Competencia, ponderacionMinima: Double): void
+  + getCompetencias(): List<Competencia>
+  + getCompetenciasNoEvaluables(): List<String>
+}
+
+class CaracteristicaPuesto <<entidad>> {
+  - id: Integer
+  - ponderacionMinima: Double
+}
+
+' ---------------- Evaluación ----------------
+class Candidato <<entidad>> {
+  - id: Integer
+  - nroCandidato: String
+  - apellido: String
+  - nombre: String
+  - tipoDoc: TipoDocumento
+  - nroDoc: String
+  - fechaNacimiento: LocalDate
+  - genero: Genero
+  - nacionalidad: String
+  - email: String
+  - escolaridad: String
+  - activo: boolean
+  + tieneCuestionarioActivo(): boolean
+  + getNombreCompleto(): String
+}
+
+class Evaluacion <<entidad>> {
+  - id: Integer
+  - fechaCreacion: LocalDateTime
+  - bloqueTamanio: Integer
+  + crearCuestionario(candidato, clave, tiempoMax, accesosMaximos): Cuestionario
+  + getCantidadCompletos(): long
+}
+
+class Cuestionario <<entidad>> {
+  - id: Integer
+  - clave: String
+  - estado: EstadoCuestionario
+  - fechaInicio: LocalDateTime
+  - fechaFin: LocalDateTime
+  - fechaCambioEstado: LocalDateTime
+  - fechaUltimoAcceso: LocalDateTime
+  - cantAccesos: int
+  - accesosMaximos: int
+  - tiempoMax: int
+  + cambiarEstado(nuevo: EstadoCuestionario, fecha: LocalDateTime): void
+  + registrarAcceso(ahora: LocalDateTime): void
+  + verificarVencimiento(ahora, diasMaxActivo): boolean
+  + superoAccesosMaximos(): boolean
+  + iniciar(preguntasMezcladas, preguntasPorBloque, ahora): void
+  + responder(respuestas: Map<Integer, Integer>): void
+  + finalizar(ahora: LocalDateTime): void
+  + estaVigente(): boolean
+  + getPreguntasBloque(nroBloque: int): List<PreguntaCuestionario>
+  + getPrimerBloqueSinResponder(): int
+  + getPuntajeTotal(): Optional<Double>
+  + alcanzaPonderacionesMinimas(caracteristicas): boolean
+}
+
+class PreguntaCuestionario <<entidad>> {
+  - id: Integer
+  - nroOrden: Integer
+  - nroBloque: Integer
+  + estaRespondida(): boolean
+}
+
+class RespuestaCandidata <<entidad>> {
+  - id: Integer
+  - ponderacion: Double
+}
+
+class ResultadoCompetencia <<entidad>> {
+  - id: Integer
+  - puntajeObtenido: Double
+  + agregarResultadoFactor(factor: Factor, puntaje: double): void
+}
+
+class ResultadoFactor <<entidad>> {
+  - id: Integer
+  - puntajeObtenido: Double
+}
+
+class OrdenMerito {
+  + OrdenMerito(puesto: Puesto, evaluaciones: List<Evaluacion>)
+  - alcanzaron: List<Cuestionario>
+  - noAlcanzaron: List<Cuestionario>
+  - porEstado: Map<String, List<Cuestionario>>
+}
+note bottom of OrdenMerito : No se persiste: se calcula\nal emitir el reporte (CU028).
+
+class RegistroAuditoria <<entidad>> {
+  - id: Integer
+  - usuario: String
+  - entidad: String
+  - accion: String
+  - fechaHora: LocalDateTime
+}
+
+' ---------------- Enumeraciones ----------------
+enum TipoCompetencia <<enum>>
+enum TipoDocumento <<enum>> {
+  DNI
+  LE
+  LC
+  PP
+}
+enum Genero <<enum>>
+
+' ---------------- Patrón State + Factory ----------------
+package "domain.estado (patrón State)" {
+  interface EstadoCuestionario <<state>> {
+    + getNombre(): String
+    + iniciar(c: Cuestionario, ahora: LocalDateTime): void
+    + responder(c: Cuestionario): void
+    + finalizar(c: Cuestionario, ahora: LocalDateTime): void
+    + verificarVencimiento(c, ahora, diasMaxActivo): boolean
+    + esVigente(): boolean
+  }
+  class EstadoActivo <<state>>
+  class EstadoEnProceso <<state>>
+  abstract class EstadoFinal <<state>>
+  class EstadoCompleto <<state>>
+  class EstadoIncompleto <<state>>
+  class EstadoSinContestar <<state>>
+  class EstadoCuestionarioFactory <<factory>> {
+    + {static} crear(nombre: String): EstadoCuestionario
+  }
+  class EstadoCuestionarioConverter {
+    + convertToDatabaseColumn(estado): String
+    + convertToEntityAttribute(nombre): EstadoCuestionario
+  }
+}
+
+EstadoCuestionario <|.. EstadoActivo
+EstadoCuestionario <|.. EstadoEnProceso
+EstadoCuestionario <|.. EstadoFinal
+EstadoFinal <|-- EstadoCompleto
+EstadoFinal <|-- EstadoIncompleto
+EstadoFinal <|-- EstadoSinContestar
+EstadoCuestionarioFactory ..> EstadoCuestionario : crea
+EstadoCuestionarioConverter ..> EstadoCuestionarioFactory : usa
+Cuestionario --> "1" EstadoCuestionario : estado
+
+' ---------------- Asociaciones ----------------
+Consultor "*" --> "1" Empresa
+Puesto "*" --> "1" Empresa
+Competencia "1" *-- "*" Factor : factores
+Factor "1" o-- "*" Pregunta : preguntas
+Pregunta "*" --> "1" OpcionDeRespuesta
+Pregunta "1" *-- "*" PonderacionItem : ponderaciones
+PonderacionItem "*" --> "1" ItemOpcionDeRespuesta
+OpcionDeRespuesta "1" *-- "2..*" ItemOpcionDeRespuesta : items
+Puesto "1" *-- "*" CaracteristicaPuesto : caracteristicas
+CaracteristicaPuesto "*" --> "1" Competencia
+Evaluacion "*" --> "1" Puesto
+Evaluacion "*" --> "1" Consultor
+Evaluacion "1" *-- "*" Cuestionario : cuestionarios
+Cuestionario "*" --> "1" Candidato
+Cuestionario "1" *-- "*" PreguntaCuestionario : preguntas
+PreguntaCuestionario "*" --> "1" Pregunta
+PreguntaCuestionario "1" *-- "0..1" RespuestaCandidata : respuesta
+RespuestaCandidata "*" --> "1" ItemOpcionDeRespuesta
+Cuestionario "1" *-- "*" ResultadoCompetencia : resultados
+ResultadoCompetencia "*" --> "1" Competencia
+ResultadoCompetencia "1" *-- "*" ResultadoFactor : factores
+ResultadoFactor "*" --> "1" Factor
+OrdenMerito ..> Puesto
+OrdenMerito ..> Cuestionario
+Competencia ..> TipoCompetencia
+Candidato ..> TipoDocumento
+Candidato ..> Genero
+
+@enduml

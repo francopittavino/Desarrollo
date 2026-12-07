@@ -1,46 +1,56 @@
 @startuml CU023_DarDeBajaPregunta
+title CU023 - Dar de baja Pregunta (con Observer de auditoría)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
 
 actor Consultor
-boundary "Pantalla\nGestión Preguntas" as PANT
-control "Gestor\nPreguntas" as GES
-database "Pregunta\nDAO" as DAO
-database "Registro Auditoria\nDAO" as ADAO
+boundary ":PreguntasPage\n+ Confirmacion" as PANT
+control ":PreguntaController" as CTRL
+control ":PreguntaService" as SRV
+database ":PreguntaDao" as DAO
+participant ":PublicadorBajas" as PUB
+participant ":AuditoriaObserver" as AUD
+participant ":LogBajasObserver" as LOG
+database ":RegistroAuditoriaDao" as ADAO
 
-Consultor -> PANT : Selecciona una pregunta y presiona "Eliminar"
-PANT --> Consultor : "Los datos de la pregunta <Nombre Pregunta>\nserán eliminados del sistema"
+Consultor -> PANT : Presiona "Eliminar" en una pregunta
+activate PANT
+PANT --> Consultor : "¿Está seguro de que desea eliminar\nla pregunta <nombre>?"
 
-alt El actor presiona "CANCELAR"
-
-  Consultor -> PANT : Presiona "CANCELAR"
+alt Presiona "Cancelar"
+  Consultor -> PANT : Presiona "Cancelar"
   PANT --> Consultor : Vuelve a la grilla sin cambios
-
-else El actor presiona "ELIMINAR"
-
-  Consultor -> PANT : Presiona "ELIMINAR"
-  PANT -> GES : darDeBajaPregunta(id)
-  GES -> DAO : buscarPorId(id)
-  DAO --> GES : pregunta
-  GES -> DAO : eliminarLogico(id)
-
-  note right of DAO
-    La baja es lógica (activo = false),
-    no se borra de la base.
-  end note
-
-  create participant "registro :\nRegistroAuditoria" as REG
-  GES --> REG : <<crear>>
-  GES -> ADAO : guardar(registro)
-
-  note right of ADAO
-    Se registra el usuario que eliminó
-    la pregunta y la fecha y hora.
-  end note
-
-  PANT --> Consultor : "Los datos de la pregunta <Nombre Pregunta>\nhan sido eliminados del sistema."
-  Consultor -> PANT : Presiona cualquier tecla
-
+else Presiona "Eliminar"
+  Consultor -> PANT : Presiona "Eliminar"
+  PANT -> CTRL : DELETE /api/preguntas/{id}\n(Authorization: Bearer token)
+  activate CTRL
+  note right of CTRL : SesionInterceptor deja la Sesion\ndel consultor en el request
+  CTRL -> SRV : darDeBaja(id, sesion.usuario)
+  activate SRV
+  SRV -> DAO : findById(id)
+  DAO --> SRV : Optional<Pregunta>
+  alt No existe o ya está dada de baja
+    SRV --> CTRL : RecursoNoEncontradoException
+    CTRL --> PANT : 404 Not Found {message}
+    PANT --> Consultor : Muestra el error
+  else Existe
+    SRV -> SRV : pregunta.darDeBaja()
+    note right of SRV : Baja lógica:\nactivo = false y fechaBaja = hoy
+    SRV -> DAO : save(pregunta)
+    SRV -> PUB : notificar(EventoBaja)
+    activate PUB
+    PUB -> AUD : notificarBaja(evento)
+    AUD -> ADAO : save(RegistroAuditoria)
+    note right of ADAO : Usuario, entidad, acción\ny fecha y hora de la baja
+    PUB -> LOG : notificarBaja(evento)
+    deactivate PUB
+    SRV --> CTRL
+    deactivate SRV
+    CTRL --> PANT : 204 No Content
+    deactivate CTRL
+    PANT --> Consultor : "La pregunta <nombre> se dio de baja\ncorrectamente" y la quita de la grilla
+  end
 end
-
-PANT --> Consultor : Vuelve a la pantalla de Gestión de Preguntas
+deactivate PANT
 
 @enduml

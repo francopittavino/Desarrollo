@@ -1,69 +1,67 @@
 @startuml CU020_GestionarPreguntas
+title CU020 - Gestionar Preguntas
+skinparam shadowing false
+skinparam sequenceMessageAlign left
 
 actor Consultor
-boundary "Pantalla\nGestión Preguntas" as PANT
-control "Gestor\nPreguntas" as GES
-database "Pregunta\nDAO" as DAO
+boundary ":PreguntasPage\n(app/(consultor)/preguntas)" as PANT
+control ":PreguntaController" as CTRL
+control ":PreguntaService" as SRV
+database ":PreguntaDao" as DAO
 
-Consultor -> PANT : Selecciona la opción "Preguntas" del menú
-PANT --> Consultor : Muestra la pantalla de búsqueda\n(Competencia, Factor y Nombre de Pregunta)
+Consultor -> PANT : Selecciona "Preguntas" en el menú
+activate PANT
+PANT -> CTRL : GET /api/competencias
+note right : Carga el combo de competencias\n(CompetenciaController -> CompetenciaService)
+PANT --> Consultor : Muestra la búsqueda\n(Competencia, Factor y Nombre)
 
-loop mientras el actor no presione "Salir"
-
-  alt El actor presiona "Nuevo" sin haber buscado ninguna pregunta
-
-    Consultor -> PANT : Presiona "Nuevo"
-    note over PANT, DAO : Se invoca el CU021 - Dar de alta Pregunta
-    PANT --> Consultor : Actualiza la grilla
-
-  else El actor presiona "Buscar" sin ingresar ningún criterio
-
-    Consultor -> PANT : Presiona "Buscar"
-    PANT -> PANT : validarCriterios()
-    PANT --> Consultor : "Debe ingresar al menos un criterio de búsqueda"
-    note right of PANT : Vuelve a la pantalla de búsqueda
-
-  else El actor ingresa al menos un criterio y presiona "Buscar"
-
-    Consultor -> PANT : Ingresa los criterios (Competencia, Factor\ny/o Nombre) y presiona "Buscar"
-    PANT -> PANT : validarCriterios()
-    PANT -> GES : buscarPreguntas(filtros)
-    GES -> DAO : buscarPorCriterios(idCompetencia, idFactor, nombre)
-    DAO --> GES : preguntas
-    GES --> PANT : listaPreguntasDTO
-
-    note right of DAO
-      Una sola consulta con todos los criterios:
-      0 o vacío = sin ese filtro. El nombre se
-      busca con criterio "contiene", así también
-      se puede buscar solo por nombre.
-    end note
-
-    alt No hay preguntas que cumplan los criterios
-      PANT --> Consultor : "No se encontraron preguntas con los criterios ingresados"
-    else Hay preguntas
-      PANT --> Consultor : Muestra la grilla con Competencia,\nFactor y Pregunta
-    end
-
-    alt El actor selecciona una pregunta y presiona "Modificar"
-
-      Consultor -> PANT : Selecciona una pregunta y presiona "Modificar"
-      note over PANT, DAO : Se invoca el CU022 - Modificar Pregunta
-      PANT --> Consultor : Actualiza la grilla
-
-    else El actor selecciona una pregunta y presiona "Eliminar"
-
-      Consultor -> PANT : Selecciona una pregunta y presiona "Eliminar"
-      note over PANT, DAO : Se invoca el CU023 - Dar de baja Pregunta
-      PANT --> Consultor : Actualiza la grilla
-
-    end
-
-  end
-
+opt Selecciona una competencia
+  Consultor -> PANT : Selecciona competencia
+  PANT -> CTRL : GET /api/competencias/{id}/factores
+  PANT --> Consultor : Carga el combo de factores
 end
 
-Consultor -> PANT : Presiona "Salir"
-PANT --> Consultor : Vuelve a la pantalla principal
+alt Presiona "Buscar" sin ningún criterio
+  Consultor -> PANT : Presiona "Buscar"
+  PANT -> PANT : validar criterios
+  PANT --> Consultor : "Debe ingresar al menos uno\nde los criterios de búsqueda"
+else Ingresa al menos un criterio y presiona "Buscar"
+  Consultor -> PANT : Ingresa criterios y presiona "Buscar"
+  PANT -> CTRL : GET /api/preguntas?idCompetencia&idFactor&nombre
+  activate CTRL
+  CTRL -> SRV : buscar(idCompetencia, idFactor, nombre)
+  activate SRV
+  SRV -> SRV : valida que haya al menos un criterio
+  SRV -> DAO : buscarPorCriterios(idCompetencia, idFactor, NOMBRE)
+  activate DAO
+  DAO --> SRV : List<Pregunta>
+  deactivate DAO
+  note right of DAO
+    Una sola consulta JPQL: los ids en null
+    no filtran y el nombre se busca con
+    criterio "contiene" (en mayúsculas).
+  end note
+  SRV --> CTRL : List<PreguntaResumenResponse>
+  deactivate SRV
+  CTRL --> PANT : 200 OK (JSON)
+  deactivate CTRL
+  alt Lista vacía
+    PANT --> Consultor : "No se encontraron preguntas\ncon los criterios ingresados"
+  else Hay preguntas
+    PANT --> Consultor : Grilla con Competencia, Factor y Nombre\n+ botones "Modificar" y "Eliminar"
+  end
+end
+
+alt Presiona "+ Nueva pregunta"
+  Consultor -> PANT : Presiona "+ Nueva pregunta"
+  ref over PANT, DAO : CU021 - Dar de alta Pregunta
+else Presiona "Modificar"
+  Consultor -> PANT : Presiona "Modificar" en una fila
+  ref over PANT, DAO : CU022 - Modificar Pregunta
+else Presiona "Eliminar"
+  Consultor -> PANT : Presiona "Eliminar" en una fila
+  ref over PANT, DAO : CU023 - Dar de baja Pregunta
+end
+deactivate PANT
 
 @enduml

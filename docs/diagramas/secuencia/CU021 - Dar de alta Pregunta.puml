@@ -1,195 +1,81 @@
 @startuml CU021_DarDeAltaPregunta
-title CU021 - Dar de alta Pregunta\nDiagrama de Secuencia - Entrega 5
+title CU021 - Dar de alta Pregunta
+skinparam shadowing false
+skinparam sequenceMessageAlign left
 
-actor "Consultor" as ACT
-participant ":PantallaGestionPreguntas" as PANT <<boundary>>
-participant ":FormularioPregunta" as FORM <<boundary>>
-participant ":GestorCompetencias" as GCOM <<gestor>>
-participant ":GestorFactores" as GFAC <<gestor>>
-participant ":GestorOpcionesRespuesta" as GOPC <<gestor>>
-participant ":GestorPreguntas" as GPRE <<gestor>>
-participant ":CompetenciaDAO" as CDAO <<dao>>
-participant ":FactorDAO" as FDAO <<dao>>
-participant ":PreguntaDAO" as PDAO <<dao>>
-participant ":OpcionRespuestaDAO" as ODAO <<dao>>
-participant ":RegistroAuditoriaDAO" as ADAO <<dao>>
-participant "dto:PreguntaDTO" as DTO <<dto>>
-participant "preg:Pregunta" as PREG <<entidad>>
-participant "pi:PonderacionItem" as PITEM <<entidad>>
+actor Consultor
+boundary ":NuevaPreguntaPage\n+ PreguntaForm" as FORM
+control ":PreguntaController" as CTRL
+control ":PreguntaService" as SRV
+participant ":Validador" as VAL
+database ":FactorDao" as FDAO
+database ":OpcionRespuestaDao" as ODAO
+database ":PreguntaDao" as PDAO
+participant "preg:Pregunta" as PREG
 
 == Apertura del formulario (paso 1) ==
-
-ACT -> PANT : presiona el boton "Nuevo"
-activate PANT
-PANT -> FORM : create()
+Consultor -> FORM : Presiona "+ Nueva pregunta"
 activate FORM
+FORM -> CTRL : GET /api/competencias
+FORM -> CTRL : GET /api/opciones-respuesta
+note right of CTRL : Lo atienden CompetenciaController y\nOpcionRespuestaController con sus services
+FORM --> Consultor : Formulario: Competencia, Factor, Nombre,\nPregunta, Descripción y Opción de respuesta
 
-FORM -> GCOM : buscarCompetencias(null)
-activate GCOM
-GCOM -> CDAO : listarTodas()
-activate CDAO
-CDAO --> GCOM : listaCompetencias
-deactivate CDAO
-GCOM --> FORM : List<CompetenciaDTO>
-deactivate GCOM
-
-FORM -> GOPC : buscarOpciones(null)
-activate GOPC
-GOPC -> ODAO : listarTodas()
-activate ODAO
-ODAO --> GOPC : listaOpciones
-deactivate ODAO
-GOPC --> FORM : List<OpcionRespuestaDTO>
-deactivate GOPC
-
-note right of GOPC
-  Sin nombre (null) se listan todas las
-  competencias / opciones activas.
-end note
-
-FORM --> ACT : [1] muestra el formulario de alta:\nCompetencia, Factor, Nombre de Pregunta,\nPregunta, Descripcion (opcional),\nOpcion de Respuesta\n+ botones "Generar con IA", "Aceptar", "Cancelar"
-
-== Carga asistida de los combos ==
-
-opt el actor selecciona una Competencia
-  ACT -> FORM : seleccionarCompetencia(idCompetencia)
-  FORM -> GFAC : buscarFactores(idCompetencia)
-  activate GFAC
-  GFAC -> FDAO : buscarPorCompetencia(idCompetencia)
-  activate FDAO
-  FDAO --> GFAC : listaFactores
-  deactivate FDAO
-  GFAC --> FORM : List<FactorDTO>
-  deactivate GFAC
-  FORM --> ACT : carga el combo "Factor"
-  note right of FORM
-    Observacion del CU: al seleccionar una Competencia
-    el sistema carga TODOS los Factores de la misma.
-  end note
+opt Selecciona una competencia
+  Consultor -> FORM : Selecciona competencia
+  FORM -> CTRL : GET /api/competencias/{id}/factores
+  FORM --> Consultor : Carga todos los factores de la competencia
+end
+opt Selecciona una opción de respuesta
+  Consultor -> FORM : Selecciona opción de respuesta
+  FORM --> Consultor : Grilla de ítems (Orden y Descripción de solo\nlectura, Ponderación editable)
 end
 
-opt el actor selecciona una Opcion de Respuesta
-  ACT -> FORM : seleccionarOpcionRespuesta(idOpcion)
-  FORM -> GOPC : obtenerItems(idOpcion)
-  activate GOPC
-  GOPC -> ODAO : buscarPorId(idOpcion)
-  activate ODAO
-  ODAO --> GOPC : opcion (con sus items)
-  deactivate ODAO
-  GOPC --> FORM : List<ItemOpcionRespuestaDTO>
-  deactivate GOPC
-  FORM --> ACT : muestra la grilla ordenada por Orden:\nOrden (solo lectura), Descripcion (solo lectura),\nPonderacion (editable)
-end
+== Alta (pasos 2 y 3) ==
+Consultor -> FORM : Completa los datos y presiona "Dar de alta"
+FORM -> FORM : valida obligatorios y suma de ponderaciones
+FORM -> CTRL : POST /api/preguntas (PreguntaRequest)
+activate CTRL
+CTRL -> SRV : crear(request)
+activate SRV
+SRV -> SRV : normalizar(request) (mayúsculas)
+SRV -> VAL : obligatorio(...) / largoMaximo(...)
+note right of VAL : [2.A] campos obligatorios\n[2.B] longitudes máximas
+SRV -> FDAO : findById(idFactor)
+FDAO --> SRV : Optional<Factor>
+SRV -> ODAO : findById(idOpcionRespuesta)
+ODAO --> SRV : Optional<OpcionDeRespuesta>
+SRV -> SRV : validarOpcionYPonderaciones()
+note right of SRV : Ponderaciones 0 o positivas\ny que sumen 10 puntos
+SRV -> VAL : validar()
 
-opt [1.A.1] El actor presiona "Generar con IA"
-  ACT -> FORM : generarConIA()
-  ref over FORM, GPRE
-    [1.A.1.2] CU033 - Generar pregunta con Inteligencia Artificial
-  end ref
-  FORM --> ACT : completa los campos con la propuesta generada
-end
-
-opt [1.A.2] El actor presiona "Cancelar"
-  ACT -> FORM : cancelar()
-  FORM --> PANT : cerrar()
-  note right of PANT : [1.A.2.2] el flujo redirige al CU020
-end
-
-== Alta de la pregunta (pasos 2 y 3) ==
-
-loop mientras existan errores de validacion
-
-  ACT -> FORM : [2] presiona "Aceptar"
-  FORM -> DTO : create(idCompetencia, idFactor, nombre,\nenunciado, descripcion, idOpcionRespuesta, ponderaciones)
-  activate DTO
-  deactivate DTO
-
-  FORM -> GPRE : getInstance()
-  FORM -> GPRE : crearPregunta(dto, usuario)
-  activate GPRE
-
-  GPRE -> GPRE : validar(dto)
-  activate GPRE
-  note right of GPRE
-    [2.A] campos obligatorios sin completar
-    [2.B] campos que exceden su longitud maxima
-    Observacion: las ponderaciones deben sumar
-    10 puntos y ser siempre 0 o positivas.
-  end note
-  GPRE --> GPRE : listaErrores
-  deactivate GPRE
-
-  GPRE -> PDAO : buscarPorCriterios(idCompetencia, idFactor, "")
-  activate PDAO
-  PDAO --> GPRE : listaExistentes
-  deactivate PDAO
-  GPRE -> GPRE : verificarDuplicado(listaExistentes, nombre, enunciado)
-  note right of GPRE
-    [2.C] Observacion (1): la validacion de existencia
-    se realiza tanto sobre el NOMBRE de la pregunta
-    como sobre la PREGUNTA en cuestion.
-  end note
-
-  alt listaErrores NO esta vacia
-
-    GPRE --> FORM : listaErrores
-    FORM --> ACT : [2.A.1 / 2.B.1 / 2.C.1] muestra un mensaje\ndetallando TODAS las omisiones o validaciones\nno superadas, sin tapar campos ni botones
-    note right of ACT : [2.A.3 / 2.B.2 / 2.C.2]\nvuelve al paso 2
-
-  else listaErrores vacia
-
-    GPRE -> FDAO : buscarPorId(idFactor)
-    activate FDAO
-    FDAO --> GPRE : factor
-    deactivate FDAO
-
-    GPRE -> ODAO : buscarPorId(idOpcionRespuesta)
-    activate ODAO
-    ODAO --> GPRE : opcionRespuesta
-    deactivate ODAO
-
-    GPRE -> PREG : create(nombre, enunciado, descripcion, factor, opcionRespuesta)
-    activate PREG
-    deactivate PREG
-
-    loop por cada ItemOpcionDeRespuesta de la Opcion seleccionada
-      GPRE -> PITEM : create(valor, itemOpcionDeRespuesta)
-      activate PITEM
-      deactivate PITEM
-      GPRE -> PREG : agregarPonderacion(pi)
-      activate PREG
-      deactivate PREG
-    end
-
-    GPRE -> PDAO : guardar(preg)
-    activate PDAO
-    PDAO --> GPRE : preg (persistida)
-    deactivate PDAO
-
-    GPRE -> ADAO : guardar(new RegistroAuditoria(usuario, "PREGUNTA", "ALTA"))
-    activate ADAO
-    deactivate ADAO
-
-    GPRE --> FORM : PreguntaDTO
-    FORM --> ACT : [3] "La Pregunta <Nombre Pregunta> se ha creado\ncorrectamente. Desea cargar otra?"\n[4] botones "SI" y "NO"
-
+alt Hay errores de validación
+  VAL --> SRV : ValidacionException(errores)
+  SRV --> CTRL : ValidacionException
+  CTRL --> FORM : 400 Bad Request\n{message, errores[]}
+  note right of CTRL : Lo traduce GlobalExceptionHandler
+  FORM --> Consultor : Muestra TODOS los errores juntos\ny vuelve al paso 2
+else Datos válidos
+  SRV -> PDAO : findByFactorIdAndActivoTrue(idFactor)
+  PDAO --> SRV : preguntas del factor
+  SRV -> SRV : verificarDuplicados(nombre, enunciado)
+  alt [2.C] Nombre o pregunta repetidos en el factor
+    SRV --> CTRL : ConflictoException
+    CTRL --> FORM : 409 Conflict {message, errores[]}
+    FORM --> Consultor : "Ya existe una pregunta con ese nombre / enunciado..."
+  else No hay duplicados
+    SRV -> PREG ** : Pregunta.builder()...build()
+    SRV -> PREG : asignarPonderaciones(valoresPorItem)
+    note right of PREG : Crea un PonderacionItem\npor cada ítem de la opción
+    SRV -> PDAO : save(preg)
+    PDAO --> SRV : preg (persistida, en cascada\ncon sus ponderaciones)
+    SRV --> CTRL : PreguntaResponse
+    deactivate SRV
+    CTRL --> FORM : 201 Created (PreguntaResponse)
+    deactivate CTRL
+    FORM --> Consultor : Vuelve a Gestionar Preguntas con el aviso\n"La pregunta <nombre> se dio de alta correctamente"
   end
-  deactivate GPRE
-
 end
-
-== Fin del caso de uso (pasos 5 y 6) ==
-
-alt [5.A] El actor elige "SI"
-  ACT -> FORM : cargarOtra()
-  FORM -> FORM : limpiarCampos()
-  note right of FORM : [5.A.1] el CU vuelve al paso 1\ndel flujo principal
-else [5] El actor elige "NO"
-  ACT -> FORM : finalizar()
-  FORM --> PANT : cerrar()
-  destroy FORM
-  PANT --> ACT : [6] el CU termina y retorna al CU020
-  deactivate PANT
-end
+deactivate FORM
 
 @enduml

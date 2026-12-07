@@ -22,8 +22,9 @@ Si no está en tu compu, copiá ahí la carpeta de material de la materia.
 ## Independencia del repo de Diseño
 
 El repo del TP de Diseño (`francopittavino/Design`) es **independiente** y no se mezcla con este.
-De ahí solo se toma lo necesario (diagramas en `docs/diagramas/`, ideas del modelo); no se copia su código
-ni se lo agrega como submódulo.
+De ahí solo se toma lo necesario (ideas del modelo); no se copia su código ni se lo agrega como submódulo.
+El TP de Diseño es **solo una guía**: no se entrega tal cual. Los diagramas de `docs/diagramas/` son los de
+este TP y se modifican para que reflejen el código real (si el código cambia, se actualizan los diagramas).
 
 ## Flujo de trabajo
 
