@@ -4,6 +4,8 @@ import com.deso.capitalhumano.dto.autenticacion.LoginRequest;
 import com.deso.capitalhumano.dto.autenticacion.SesionResponse;
 import com.deso.capitalhumano.service.autenticacion.AutenticacionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +21,7 @@ public class AutenticacionController {
     private final AutenticacionService autenticacionService;
 
     @Operation(summary = "Inicia sesión como consultor (usuario y contraseña) o como candidato (documento y clave)")
+    @SecurityRequirements // no requiere token
     @PostMapping("/login")
     public ResponseEntity<SesionResponse> login(@RequestBody LoginRequest request) {
         return ResponseEntity.ok(autenticacionService.iniciarSesion(request));
@@ -26,7 +29,7 @@ public class AutenticacionController {
 
     @Operation(summary = "Cierra la sesión actual")
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+    public ResponseEntity<Void> logout(@Parameter(hidden = true) @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         autenticacionService.cerrarSesion(authorization.replaceFirst("^Bearer ", ""));
         return ResponseEntity.noContent().build();
     }
