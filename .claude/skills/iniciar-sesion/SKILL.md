@@ -16,4 +16,5 @@ Sincroniza el repo local `C:\Desarrollo` con `origin` (https://github.com/franco
 4. Ejecutar `git pull --rebase origin main`.
    - Si hay conflictos, listar los archivos en conflicto, explicarlos y ayudar a resolverlos. No usar `--force` ni `reset --hard`.
 5. Si se hizo `stash` en el paso 1, ejecutar `git stash pop`.
-6. Mostrar un resumen breve: commits nuevos traídos (`git log --oneline ORIG_HEAD..HEAD` si aplica) y estado final.
+6. Leer `CLAUDE.md` (sección "Prioridad de trabajo") y tenerla presente toda la sesión: el material de `material-catedra/` tiene prioridad sobre lo ya implementado. Verificar que exista `material-catedra/`; si no está, avisar al usuario que la copie (no se versiona).
+7. Mostrar un resumen breve: commits nuevos traídos (`git log --oneline ORIG_HEAD..HEAD` si aplica), estado final y un recordatorio de una línea de la prioridad de trabajo.
