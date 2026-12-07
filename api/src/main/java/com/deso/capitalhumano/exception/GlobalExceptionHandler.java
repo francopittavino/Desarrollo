@@ -93,6 +93,11 @@ public class GlobalExceptionHandler {
         return respuesta(HttpStatus.UNAUTHORIZED, e.getMessage(), List.of());
     }
 
+    @ExceptionHandler(SinPermisoException.class)
+    public ResponseEntity<ErrorResponse> sinPermiso(SinPermisoException e) {
+        return respuesta(HttpStatus.FORBIDDEN, e.getMessage(), List.of());
+    }
+
     /** Error de acceso a datos: no se envía al cliente el mensaje original ni el stack trace. */
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse> accesoADatos(DataAccessException e) {
