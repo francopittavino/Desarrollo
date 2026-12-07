@@ -101,7 +101,7 @@ clave generada.
 
 Todos los endpoints (salvo el login) requieren el header `Authorization: Bearer <token>` que devuelve el CU001. Los de
 `/api/cuestionario` son del candidato y el resto del consultor. Los errores se devuelven como
-`{ "message": "...", "errores": ["..."] }` con estado 400 (validación), 401 (sesión), 404 (no existe) o 409 (conflicto).
+`{ "message": "...", "errores": ["..."] }` con estado 400 (validación), 401 (sin sesión), 403 (sin permiso para ese tipo de usuario), 404 (no existe) o 409 (conflicto).
 
 | CU | Descripción | Método y endpoint | Pantalla |
 |---|---|---|---|

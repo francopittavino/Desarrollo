@@ -1,6 +1,7 @@
 package com.deso.capitalhumano.config;
 
 import com.deso.capitalhumano.exception.NoAutenticadoException;
+import com.deso.capitalhumano.exception.SinPermisoException;
 import com.deso.capitalhumano.service.autenticacion.Sesion;
 import com.deso.capitalhumano.service.autenticacion.SesionService;
 import com.deso.capitalhumano.service.autenticacion.TipoAcceso;
@@ -35,7 +36,7 @@ public class SesionInterceptor implements HandlerInterceptor {
                 .orElseThrow(() -> new NoAutenticadoException("Debe iniciar sesión para continuar"));
         TipoAcceso requerido = request.getRequestURI().startsWith("/api/cuestionario") ? TipoAcceso.CANDIDATO : TipoAcceso.CONSULTOR;
         if (sesion.getTipo() != requerido && !request.getRequestURI().startsWith("/api/auth")) {
-            throw new NoAutenticadoException("No tiene permisos para acceder a esta funcionalidad");
+            throw new SinPermisoException("No tiene permisos para acceder a esta funcionalidad");
         }
         request.setAttribute(ATRIBUTO_SESION, sesion);
         return true;
