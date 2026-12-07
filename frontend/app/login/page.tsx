@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Alerta from "@/components/Alerta";
 import { api, mensajeDeError } from "@/lib/api";
-import { guardarSesion } from "@/lib/sesion";
+import { borrarSesion, guardarSesion } from "@/lib/sesion";
 import { useSesion } from "@/lib/useSesion";
 import type { Sesion, TipoAcceso } from "@/lib/tipos";
 
@@ -36,9 +36,14 @@ function FormularioLogin() {
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    // Si ya hay una sesión abierta, se va directo a su pantalla.
-    if (sesion) router.replace(sesion.tipoAcceso === "CONSULTOR" ? "/menu" : "/cuestionario");
-  }, [sesion, router]);
+    // La API rechazó el token (sesión vencida): se borra la cookie para no volver a entrar con él.
+    if (sesionVencida) borrarSesion();
+  }, [sesionVencida]);
+
+  useEffect(() => {
+    // Si ya hay una sesión abierta (y vigente), se va directo a su pantalla.
+    if (sesion && !sesionVencida) router.replace(sesion.tipoAcceso === "CONSULTOR" ? "/menu" : "/cuestionario");
+  }, [sesion, sesionVencida, router]);
 
   function cambiarTipo(nuevo: TipoAcceso) {
     setTipo(nuevo);
