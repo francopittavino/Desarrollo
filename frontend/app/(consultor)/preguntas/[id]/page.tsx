@@ -1,44 +1,29 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
 import Alerta from "@/components/Alerta";
-import Cargando from "@/components/Cargando";
-import PreguntaForm, { type PreguntaRequest } from "@/components/PreguntaForm";
-import { api, mensajeDeError } from "@/lib/api";
-import { dejarAviso } from "@/lib/aviso";
+import { apiServidorSeguro } from "@/lib/apiServidor";
 import type { Pregunta } from "@/lib/tipos";
+import ModificarPreguntaCliente from "./ModificarPreguntaCliente";
 
-/** CU022 - Modificar pregunta. */
-export default function ModificarPreguntaPage() {
-  const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const [pregunta, setPregunta] = useState<Pregunta | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<Pregunta>(`/preguntas/${id}`).then(setPregunta).catch((e) => setError(mensajeDeError(e).message));
-  }, [id]);
-
-  async function guardar(request: PreguntaRequest) {
-    const modificada = await api<Pregunta>(`/preguntas/${id}`, { method: "PUT", body: request });
-    dejarAviso(`La pregunta "${modificada.nombre}" se modificó correctamente.`);
-    router.push("/preguntas");
-  }
+/**
+ * CU022 - Modificar pregunta (Server Component). El id llega en params (una Promise) por ser una
+ * ruta dinámica; la pregunta se obtiene en el servidor y se pasa al formulario (Client Component).
+ */
+export default async function ModificarPreguntaPage({ params }: PageProps<"/preguntas/[id]">) {
+  const { id } = await params;
+  const resultado = await apiServidorSeguro<Pregunta>(`/preguntas/${id}`);
 
   return (
     <>
       <h1 className="titulo">Modificar pregunta</h1>
       <p className="subtitulo">Los campos marcados con * son obligatorios.</p>
-      {error && (
+      {resultado.error !== null ? (
         <>
-          <Alerta tipo="error" mensaje={error} />
+          <Alerta tipo="error" mensaje={resultado.error} />
           <Link href="/preguntas" className="boton-secundario">Volver</Link>
         </>
+      ) : (
+        <ModificarPreguntaCliente pregunta={resultado.datos} />
       )}
-      {!error && !pregunta && <Cargando />}
-      {pregunta && <PreguntaForm inicial={pregunta} textoBoton="Guardar cambios" onGuardar={guardar} />}
     </>
   );
 }

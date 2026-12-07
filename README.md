@@ -212,7 +212,16 @@ frontend (Next.js)  ──HTTP/JSON──▶  controller ─▶ service ─▶ d
   con lo que los datos mal formados se rechazan con 400 antes de llegar al service. Las reglas de negocio (que las
   ponderaciones sumen 10, que no haya duplicados, etc.) las valida cada service con `Validador`.
 
-Cada pantalla es una página de `frontend/app`.
+Cada pantalla es una página de `frontend/app`:
+
+- La sesión (token del CU001) se guarda en una cookie de sesión del navegador.
+- `frontend/proxy.ts` corre en el servidor antes de cada pantalla: sin sesión redirige al login, y si el tipo de
+  usuario no corresponde (consultor / candidato) lo lleva a su pantalla.
+- El layout del consultor y las pantallas de listado (opciones de respuesta, puestos, modificar pregunta) son
+  **Server Components**: obtienen los datos de la API en el servidor (`lib/apiServidor.ts`) y se los pasan por props
+  a un Client Component con la parte interactiva (filtros, formularios). Las rutas dinámicas leen `await params`.
+- Los formularios y pantallas con mucha interacción (alta de pregunta, cuestionario, evaluar candidatos) son
+  Client Components (`"use client"`) que llaman a la API con `lib/api.ts`.
 
 ### Patrones de diseño
 
