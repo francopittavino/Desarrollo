@@ -1,5 +1,2 @@
-# Material de la cátedra: solo local, no se publica en el repo (es público)
-material-catedra/
-
 # Configuración local de Claude Code
 .claude/settings.local.json

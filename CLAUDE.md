@@ -16,9 +16,6 @@ Cómo levantarlo y endpoints por CU: ver `README.md`.
 2. Recién después, mantener y mejorar lo ya implementado (requisitos del enunciado: cobertura ≥80% en
    3 servicios, 4 patrones, README con endpoints por CU, diagramas).
 
-`material-catedra/` está en `.gitignore`: es solo local, no se sube al repo (que es público).
-Si no está en tu compu, copiá ahí la carpeta de material de la materia.
-
 ## Independencia del repo de Diseño
 
 El repo del TP de Diseño (`francopittavino/Design`) es **independiente** y no se mezcla con este.
