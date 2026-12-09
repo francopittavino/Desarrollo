@@ -91,7 +91,7 @@ function FormularioLogin() {
     <main className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-bold text-blue-800">Capit@l Humano</h1>
+          <h1 className="text-3xl font-bold text-black">Capital Humano</h1>
           <p className="text-sm text-slate-500">Evaluación de candidatos por competencias</p>
         </div>
 
@@ -104,7 +104,7 @@ function FormularioLogin() {
                 role="tab"
                 aria-selected={tipo === t}
                 onClick={() => cambiarTipo(t)}
-                className={`rounded py-2 transition ${tipo === t ? "bg-white text-blue-800 shadow-sm" : "text-slate-500"}`}
+                className={`rounded py-2 transition ${tipo === t ? "bg-white text-black shadow-sm" : "text-slate-500"}`}
               >
                 {t === "CONSULTOR" ? "Consultor" : "Candidato"}
               </button>

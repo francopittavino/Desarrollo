@@ -13,7 +13,7 @@ const estilos = {
   error: "border-red-200 bg-red-50 text-red-800",
   exito: "border-green-200 bg-green-50 text-green-800",
   aviso: "border-amber-200 bg-amber-50 text-amber-800",
-  info: "border-blue-200 bg-blue-50 text-blue-800",
+  info: "border-neutral-300 bg-neutral-100 text-black",
 };
 
 /** Mensaje de feedback al usuario (errores de validación de la API, confirmaciones, avisos). */

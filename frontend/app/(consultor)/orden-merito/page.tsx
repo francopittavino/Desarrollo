@@ -127,7 +127,7 @@ export default function OrdenMeritoPage() {
                   <tbody>
                     {puestos.map((p) => (
                       <tr key={p.id} onClick={() => elegirPuesto(p)}
-                        className={`cursor-pointer hover:bg-slate-50 ${puesto?.id === p.id ? "bg-blue-50" : ""}`}>
+                        className={`cursor-pointer hover:bg-slate-50 ${puesto?.id === p.id ? "bg-neutral-100" : ""}`}>
                         <td>{p.codigo}</td><td>{p.nombre}</td><td>{p.empresa}</td>
                         <td>{p.evaluacionesCompletas}/{p.candidatos}</td>
                       </tr>

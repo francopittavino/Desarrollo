@@ -128,7 +128,7 @@ export default function NuevoPuestoPage() {
               ))}
             </tbody>
           </table>
-          <button type="button" className="mt-3 text-sm text-blue-700 hover:underline disabled:opacity-40"
+          <button type="button" className="mt-3 text-sm text-black hover:underline disabled:opacity-40"
             disabled={filas.length >= competencias.length}
             onClick={() => setFilas([...filas, { idCompetencia: "", ponderacion: "" }])}>
             + Agregar competencia

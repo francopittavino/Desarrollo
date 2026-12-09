@@ -25,7 +25,7 @@ export function MenuConsultor() {
         const activo = item.href === "/menu" ? ruta === "/menu" : ruta.startsWith(item.href.split("/").slice(0, 2).join("/"));
         return (
           <Link key={item.href} href={item.href}
-            className={`rounded px-3 py-1.5 ${activo ? "bg-blue-50 font-medium text-blue-800" : "text-slate-600 hover:bg-slate-100"}`}>
+            className={`rounded px-3 py-1.5 ${activo ? "bg-neutral-100 font-medium text-black" : "text-slate-600 hover:bg-slate-100"}`}>
             {item.texto}
           </Link>
         );

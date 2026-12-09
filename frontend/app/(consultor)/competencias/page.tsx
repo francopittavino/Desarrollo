@@ -109,7 +109,7 @@ export default function CompetenciasPage() {
                 <tbody>
                   {competencias.map((c) => (
                     <tr key={c.id} onClick={() => seleccionar(c)}
-                      className={`cursor-pointer hover:bg-slate-50 ${seleccionada?.id === c.id ? "bg-blue-50" : ""}`}>
+                      className={`cursor-pointer hover:bg-slate-50 ${seleccionada?.id === c.id ? "bg-neutral-100" : ""}`}>
                       <td>{c.codigo}</td><td>{c.nombre}</td><td className="text-xs">{c.tipo}</td>
                     </tr>
                   ))}

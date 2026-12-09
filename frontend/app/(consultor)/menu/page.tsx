@@ -18,8 +18,8 @@ export default function MenuPage() {
       <p className="subtitulo">Seleccione la operación que desea realizar.</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {OPCIONES.map((o) => (
-          <Link key={o.href} href={o.href} className="tarjeta block transition hover:border-blue-300 hover:shadow-md">
-            <p className="mb-1 text-xs font-medium text-blue-700">{o.cu}</p>
+          <Link key={o.href} href={o.href} className="tarjeta block transition hover:border-black hover:shadow-md">
+            <p className="mb-1 text-xs font-medium text-black">{o.cu}</p>
             <h2 className="mb-1 font-semibold text-slate-800">{o.titulo}</h2>
             <p className="text-sm text-slate-500">{o.detalle}</p>
           </Link>

@@ -83,12 +83,12 @@ export default function PuestosCliente({ inicial }: { inicial: PuestoResumen[] }
                 <thead><tr><th>Código</th><th>Nombre</th><th>Empresa</th><th></th></tr></thead>
                 <tbody>
                   {resultados.map((p) => (
-                    <tr key={p.id} className={detalle?.id === p.id ? "bg-blue-50" : ""}>
+                    <tr key={p.id} className={detalle?.id === p.id ? "bg-neutral-100" : ""}>
                       <td>{p.codigo}</td>
                       <td>{p.nombre}</td>
                       <td>{p.empresa}</td>
                       <td className="text-right">
-                        <button type="button" className="text-sm text-blue-700 hover:underline" onClick={() => verDetalle(p.id)}>Ver</button>
+                        <button type="button" className="text-sm text-black hover:underline" onClick={() => verDetalle(p.id)}>Ver</button>
                       </td>
                     </tr>
                   ))}

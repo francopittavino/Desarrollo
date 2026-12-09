@@ -8,7 +8,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Capit@l Humano",
+  title: "Capital Humano",
   description: "Sistema de evaluación de candidatos por competencias",
 };
 

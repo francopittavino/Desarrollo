@@ -70,7 +70,7 @@ export default function ImportarCandidatosPage() {
         <form onSubmit={importar} className="tarjeta space-y-4">
           <label htmlFor="archivo" className="etiqueta">Archivo CSV</label>
           <input id="archivo" ref={entrada} type="file" accept=".csv,text/csv" onChange={elegir}
-            className="block w-full text-sm file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100" />
+            className="block w-full text-sm file:mr-4 file:rounded-md file:border-0 file:bg-neutral-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-black hover:file:bg-neutral-200" />
           {archivo && <p className="text-sm text-slate-600">Seleccionado: {archivo.name} ({Math.ceil(archivo.size / 1024)} KB)</p>}
           <button type="submit" className="boton" disabled={importando || !archivo}>
             {importando ? "Importando..." : "Importar"}
@@ -83,7 +83,7 @@ export default function ImportarCandidatosPage() {
           <ol className="mb-3 list-decimal pl-5 text-slate-600">
             {COLUMNAS.map((c) => <li key={c}>{c}</li>)}
           </ol>
-          <a href="/ejemplo-candidatos.csv" download className="text-blue-700 hover:underline">Descargar archivo de ejemplo</a>
+          <a href="/ejemplo-candidatos.csv" download className="text-black hover:underline">Descargar archivo de ejemplo</a>
         </div>
       </div>
     </>

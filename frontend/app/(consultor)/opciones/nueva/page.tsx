@@ -92,7 +92,7 @@ export default function NuevaOpcionPage() {
               </li>
             ))}
           </ul>
-          <button type="button" className="mt-3 text-sm text-blue-700 hover:underline" onClick={() => setItems([...items, ""])}>
+          <button type="button" className="mt-3 text-sm text-black hover:underline" onClick={() => setItems([...items, ""])}>
             + Agregar opción
           </button>
         </div>

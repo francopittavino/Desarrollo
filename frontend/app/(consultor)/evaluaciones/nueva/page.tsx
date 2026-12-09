@@ -112,7 +112,7 @@ export default function EvaluarCandidatosPage() {
 
       <ol className="mb-6 flex gap-2 text-sm">
         {PASOS.map((nombre, i) => (
-          <li key={nombre} className={`flex-1 rounded-md border px-3 py-2 ${i === paso ? "border-blue-600 bg-blue-50 font-medium text-blue-800" : i < paso ? "border-green-200 bg-green-50 text-green-800" : "border-slate-200 bg-white text-slate-400"}`}>
+          <li key={nombre} className={`flex-1 rounded-md border px-3 py-2 ${i === paso ? "border-black bg-neutral-100 font-medium text-black" : i < paso ? "border-green-200 bg-green-50 text-green-800" : "border-slate-200 bg-white text-slate-400"}`}>
             {i + 1}. {nombre}
           </li>
         ))}
@@ -194,7 +194,7 @@ export default function EvaluarCandidatosPage() {
                     <tbody>
                       {puestos.map((p) => (
                         <tr key={p.id} onClick={() => elegirPuesto(p)}
-                          className={`cursor-pointer hover:bg-slate-50 ${competencias?.idPuesto === p.id ? "bg-blue-50" : ""}`}>
+                          className={`cursor-pointer hover:bg-slate-50 ${competencias?.idPuesto === p.id ? "bg-neutral-100" : ""}`}>
                           <td>{p.codigo}</td><td>{p.nombre}</td><td>{p.empresa}</td>
                         </tr>
                       ))}

@@ -85,7 +85,7 @@ export default function OpcionesCliente({ inicial }: { inicial: OpcionRespuesta[
                       )}
                     </td>
                     <td className="text-right">
-                      <button type="button" className="text-sm text-blue-700 hover:underline"
+                      <button type="button" className="text-sm text-black hover:underline"
                         onClick={() => setAbierta(abierta === o.id ? null : o.id)}>
                         {abierta === o.id ? "Ocultar" : "Ver detalle"}
                       </button>

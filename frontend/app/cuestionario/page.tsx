@@ -103,7 +103,7 @@ export default function CuestionarioPage() {
     <div className="flex flex-1 flex-col">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-3">
-          <span className="text-lg font-bold text-blue-800">Capit@l Humano</span>
+          <span className="text-lg font-bold text-black">Capital Humano</span>
           <div className="flex items-center gap-4 text-sm">
             <span className="text-slate-600">{sesion.nombre}</span>
             <button type="button" onClick={salir} className="boton-secundario py-1">Salir</button>
@@ -152,7 +152,7 @@ export default function CuestionarioPage() {
                 <span>Bloque {bloque.nroBloque} de {bloque.cantBloques}</span><span>{progreso}% completado</span>
               </div>
               <div className="h-2 rounded-full bg-slate-200">
-                <div className="h-2 rounded-full bg-blue-700 transition-all" style={{ width: `${progreso}%` }} />
+                <div className="h-2 rounded-full bg-black transition-all" style={{ width: `${progreso}%` }} />
               </div>
             </div>
 
@@ -163,7 +163,7 @@ export default function CuestionarioPage() {
                 <p className="mb-3 font-medium text-slate-800">{p.nroOrden}. {p.enunciado}</p>
                 <div className="space-y-2">
                   {p.opciones.map((o) => (
-                    <label key={o.idItem} className="flex cursor-pointer items-center gap-3 rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
+                    <label key={o.idItem} className="flex cursor-pointer items-center gap-3 rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 has-[:checked]:border-black has-[:checked]:bg-neutral-100">
                       <input type="radio" name={`p-${p.idPreguntaCuestionario}`} value={o.idItem}
                         checked={respuestas[p.idPreguntaCuestionario] === o.idItem}
                         onChange={() => {
