@@ -1,0 +1,63 @@
+@startuml CU013_DarDeAltaCompetencia
+title CU013 - Dar de alta Competencia
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary ":CompetenciasPage" as PAGE
+control ":CompetenciaController" as CTRL
+control ":CompetenciaService" as SRV
+participant ":Validador" as VAL
+database ":CompetenciaDao" as CDAO
+participant "comp:Competencia" as COMP
+
+== Apertura (paso 1) ==
+Consultor -> PAGE : Selecciona "Competencias"
+activate PAGE
+PAGE -> CTRL : GET /api/competencias
+CTRL --> PAGE : competencias activas
+PAGE --> Consultor : Lista de competencias y formulario de alta:\nCódigo, Nombre, Descripción y Tipo
+
+== Alta (pasos 2 y 3) ==
+Consultor -> PAGE : Completa los datos y presiona "Dar de alta"
+PAGE -> PAGE : valida código, nombre y descripción
+PAGE -> CTRL : POST /api/competencias (CompetenciaRequest)
+activate CTRL
+CTRL -> SRV : crear(request)
+activate SRV
+SRV -> SRV : pasa los datos a mayúsculas\ny busca el TipoCompetencia
+SRV -> VAL : obligatorio(...) / largoMaximo(...) / validar()
+note right of VAL : [2.A] todos los datos obligatorios\ny longitudes máximas
+
+alt Hay errores de validación
+  VAL --> SRV : ValidacionException(errores)
+  SRV --> CTRL : ValidacionException
+  CTRL --> PAGE : 400 Bad Request {message, errores[]}
+  note right of CTRL : Lo traduce GlobalExceptionHandler
+  PAGE --> Consultor : Muestra todos los errores juntos\ny vuelve al paso 2
+else Datos válidos
+  SRV -> CDAO : existsByCodigoIgnoreCase(codigo)
+  CDAO --> SRV : boolean
+  SRV -> CDAO : existsByNombreIgnoreCase(nombre)
+  CDAO --> SRV : boolean
+  alt [2.B] Código o nombre ya existen
+    SRV --> CTRL : ConflictoException
+    CTRL --> PAGE : 409 Conflict {message, errores[]}
+    PAGE --> Consultor : "Ya existe una competencia con el código / nombre..."
+  else No existen
+    SRV -> COMP ** : Competencia.builder()...build()
+    SRV -> CDAO : save(comp)
+    CDAO --> SRV : comp (persistida)
+    SRV --> CTRL : CompetenciaResponse
+    deactivate SRV
+    CTRL --> PAGE : 201 Created (CompetenciaResponse)
+    deactivate CTRL
+    PAGE -> CTRL : GET /api/competencias
+    PAGE -> CTRL : GET /api/competencias/{id}/factores
+    note right of CTRL : Recarga la lista y deja seleccionada\nla competencia nueva (para el CU017)
+    PAGE --> Consultor : "La competencia <nombre> se dio de alta\ncorrectamente" y lista actualizada
+  end
+end
+deactivate PAGE
+
+@enduml

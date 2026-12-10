@@ -1,0 +1,72 @@
+@startuml CU006_ImportarCandidatos
+title CU006 - Importar Candidatos
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary ":ImportarCandidatosPage" as PAGE
+control ":CandidatoController" as CTRL
+control ":CandidatoService" as SRV
+participant "fila:FilaCandidato" as FILA
+database ":CandidatoDao" as CDAO
+
+== Selección del archivo (pasos 1 y 2) ==
+Consultor -> PAGE : Selecciona "Importar candidatos"
+activate PAGE
+PAGE --> Consultor : Pide el archivo CSV (separado por ';')
+Consultor -> PAGE : Elige el archivo y presiona "Importar"
+PAGE -> CTRL : POST /api/candidatos/importar\n(multipart, campo "archivo")
+activate CTRL
+CTRL -> CTRL : controla que no esté vacío\ny tenga extensión .csv
+
+alt Archivo vacío o sin extensión .csv
+  CTRL --> PAGE : 400 Bad Request {message}
+  PAGE --> Consultor : Muestra el error
+else Archivo CSV
+  CTRL -> SRV : importar(contenido)
+  activate SRV
+
+  == Lectura y validación de todas las filas (paso 3) ==
+  SRV -> SRV : leer(archivo): salta el encabezado
+  loop por cada línea del archivo
+    SRV -> FILA ** : FilaCandidato.parsear(linea)
+    note right of FILA : 11 columnas, obligatorios,\ntipo de documento, fecha,\ngénero y "Eliminado" válidos
+    SRV -> SRV : nro de candidato repetido en el archivo?
+    SRV -> CDAO : findByTipoDocAndNroDoc(tipoDoc, nroDoc)
+    CDAO --> SRV : Optional<Candidato>
+    note right of SRV : El documento no puede ser\nde otro candidato
+    SRV -> SRV : si falla, agrega "Línea N: <error>"
+  end
+
+  alt Hay errores en alguna fila / archivo sin candidatos
+    SRV --> CTRL : ValidacionException(errores)
+    CTRL --> PAGE : 400 Bad Request {message, errores[]}
+    PAGE --> Consultor : Muestra todos los errores por línea\n(no se importa ninguna fila)
+  else Todas las filas son válidas
+
+    == Alta, modificación o baja (paso 4) ==
+    loop por cada fila
+      SRV -> CDAO : findByNroCandidato(nroCandidato)
+      CDAO --> SRV : Optional<Candidato>
+      alt Eliminado = True y el candidato existe activo
+        SRV -> CDAO : save(candidato con activo = false)
+      else El candidato ya existe
+        SRV -> FILA : copiarEn(existente)
+        SRV -> CDAO : save(candidato actualizado)
+      else Candidato nuevo
+        SRV -> FILA : copiarEn(new Candidato())
+        SRV -> CDAO : save(candidato nuevo)
+      end
+    end
+    SRV --> CTRL : ResultadoImportacionResponse\n(creados, actualizados, eliminados)
+    deactivate SRV
+    CTRL --> PAGE : 200 OK (ResultadoImportacionResponse)
+    deactivate CTRL
+    PAGE --> Consultor : "La importación finalizó correctamente"\ncon la cantidad de creados, actualizados y eliminados
+  end
+end
+deactivate PAGE
+
+note over SRV, CDAO : importar() es @Transactional: si algo falla\nno queda ninguna fila a medio importar
+
+@enduml

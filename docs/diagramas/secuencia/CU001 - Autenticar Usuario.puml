@@ -1,0 +1,70 @@
+@startuml CU001_AutenticarUsuario
+title CU001 - Autenticar Usuario
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Usuario
+boundary ":LoginPage" as PAGE
+control ":AutenticacionController" as CTRL
+control ":AutenticacionService" as SRV
+participant "estrategia:\nEstrategiaAutenticacion" as EST
+participant ":ServicioLdap\n(LdapSimulado)" as LDAP
+database ":ConsultorDao" as CDAO
+database ":CuestionarioDao" as QDAO
+control ":SesionService" as SES
+
+== Ingreso de datos (pasos 1 y 2) ==
+Usuario -> PAGE : Elige el tipo de acceso (Consultor / Candidato)
+activate PAGE
+PAGE --> Usuario : Consultor: Usuario y Contraseña\nCandidato: Tipo y Nro de documento y Clave
+Usuario -> PAGE : Completa los datos y presiona "Ingresar"
+PAGE -> PAGE : valida campos obligatorios
+
+== Autenticación (pasos 3 y 4) ==
+PAGE -> CTRL : POST /api/auth/login (LoginRequest)
+activate CTRL
+CTRL -> SRV : iniciarSesion(request)
+activate SRV
+SRV -> SRV : estrategias.get(tipoAcceso)
+note right of SRV : Patrón Strategy: el service elige\nla estrategia según el tipo de acceso
+
+alt tipoAcceso = CONSULTOR
+  SRV -> EST : autenticar(request)\n<<AutenticacionConsultor>>
+  activate EST
+  EST -> EST : usuario en mayúsculas,\ncontrola longitudes
+  EST -> LDAP : validarCredenciales(usuario, password)
+  LDAP --> EST : boolean
+  EST -> CDAO : findByUsuarioAndActivoTrue(usuario)
+  CDAO --> EST : Optional<Consultor>
+else tipoAcceso = CANDIDATO
+  SRV -> EST : autenticar(request)\n<<AutenticacionCandidato>>
+  EST -> QDAO : findByCandidatoTipoDocAndCandidatoNroDoc(tipoDoc, nroDoc)
+  QDAO --> EST : cuestionarios del candidato
+  EST -> EST : filtra el cuestionario vigente\ncon esa clave
+end
+
+alt Datos inválidos / sin cuestionario vigente
+  EST --> SRV : NoAutenticadoException
+  SRV --> CTRL : NoAutenticadoException
+  CTRL --> PAGE : 401 Unauthorized {message}
+  note right of CTRL : Lo traduce GlobalExceptionHandler
+  PAGE --> Usuario : Muestra el error, borra la contraseña / clave\ny vuelve al paso 2
+else Datos válidos
+  EST --> SRV : Sesion (datos del usuario)
+  deactivate EST
+  SRV -> SES : abrir(sesion)
+  SES -> SES : genera token (UUID)\ny guarda la sesión
+  SES --> SRV : Sesion con token
+  SRV --> CTRL : SesionResponse
+  deactivate SRV
+  CTRL --> PAGE : 200 OK (SesionResponse con token)
+  deactivate CTRL
+  PAGE -> PAGE : guardarSesion() en cookie
+  PAGE --> Usuario : Consultor: va al menú (/menu)\nCandidato: va al cuestionario (/cuestionario)
+end
+deactivate PAGE
+
+== Requests siguientes ==
+note over PAGE, SES : Cada request a /api/** lleva "Authorization: Bearer <token>".\nSesionInterceptor lo busca con SesionService.obtener(token): sin sesión responde 401\ny si el tipo de usuario no corresponde al endpoint responde 403.\nAl cerrar sesión: POST /api/auth/logout -> SesionService.cerrar(token).
+
+@enduml

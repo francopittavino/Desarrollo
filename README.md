@@ -242,7 +242,7 @@ Los diagramas reflejan el código de este repositorio. El TP de Diseño de Siste
   - **Dominio**: entidades, enumeraciones y el patrón State con su Factory.
   - **Capas**: controllers, services y DAO, con sus dependencias.
   - **Patrones**: Strategy, Observer, State + Factory, DAO y Builder.
-- Secuencia: CU020, CU021, CU023, CU025, CU026 y CU028 en [`docs/diagramas/secuencia`](docs/diagramas/secuencia)
+- Secuencia: uno por cada CU implementado (CU001, CU006, CU009, CU013, CU017, CU020 a CU029) en [`docs/diagramas/secuencia`](docs/diagramas/secuencia)
 - Entidad-relación (generado desde `schema.sql`): [`docs/diagramas/entidad-relacion`](docs/diagramas/entidad-relacion)
 - Despliegue: [`docs/diagramas/despliegue`](docs/diagramas/despliegue)
 

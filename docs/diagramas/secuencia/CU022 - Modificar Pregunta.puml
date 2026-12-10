@@ -1,0 +1,86 @@
+@startuml CU022_ModificarPregunta
+title CU022 - Modificar Pregunta
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary ":ModificarPreguntaPage\n(Server Component)" as PAGE
+boundary ":ModificarPreguntaCliente\n+ PreguntaForm" as FORM
+control ":PreguntaController" as CTRL
+control ":PreguntaService" as SRV
+participant ":Validador" as VAL
+database ":OpcionRespuestaDao" as ODAO
+database ":PreguntaDao" as PDAO
+participant "preg:Pregunta" as PREG
+
+== Apertura (paso 1) ==
+Consultor -> PAGE : En Gestionar Preguntas presiona "Modificar"\n(/preguntas/{id})
+activate PAGE
+PAGE -> CTRL : GET /api/preguntas/{id} (desde el servidor)
+activate CTRL
+CTRL -> SRV : obtener(id)
+SRV -> PDAO : findById(id)
+PDAO --> SRV : Optional<Pregunta>
+alt La pregunta no existe o está dada de baja
+  SRV --> CTRL : RecursoNoEncontradoException
+  CTRL --> PAGE : 404 Not Found {message}
+  PAGE --> Consultor : Muestra el error y el botón "Volver"
+else La pregunta existe
+  SRV --> CTRL : PreguntaResponse
+  CTRL --> PAGE : 200 OK (PreguntaResponse)
+  deactivate CTRL
+  PAGE -> FORM ** : pregunta (por props)
+  activate FORM
+  FORM --> Consultor : Formulario con los datos actuales: Competencia y\nFactor de solo lectura, Nombre, Pregunta, Descripción,\nOpción de respuesta y grilla de ponderaciones
+end
+deactivate PAGE
+
+== Modificación (pasos 2 y 3) ==
+Consultor -> FORM : Modifica los datos y presiona "Guardar"
+FORM -> FORM : valida obligatorios y suma de ponderaciones
+FORM -> CTRL : PUT /api/preguntas/{id} (PreguntaRequest)
+activate CTRL
+CTRL -> SRV : modificar(id, request)
+activate SRV
+SRV -> PDAO : findById(id)
+PDAO --> SRV : preg
+SRV -> SRV : normalizar(request) (mayúsculas)
+SRV -> VAL : obligatorio(...) / largoMaximo(...)
+note right of VAL : [2.A] campos obligatorios\n[2.B] longitudes máximas\n(competencia y factor no se validan:\nson de solo lectura)
+SRV -> ODAO : findById(idOpcionRespuesta)
+ODAO --> SRV : Optional<OpcionDeRespuesta>
+SRV -> SRV : validarOpcionYPonderaciones()
+note right of SRV : Ponderaciones 0 o positivas\ny que sumen 10 puntos
+SRV -> VAL : validar()
+
+alt Hay errores de validación
+  VAL --> SRV : ValidacionException(errores)
+  SRV --> CTRL : ValidacionException
+  CTRL --> FORM : 400 Bad Request {message, errores[]}
+  note right of CTRL : Lo traduce GlobalExceptionHandler
+  FORM --> Consultor : Muestra todos los errores juntos\ny vuelve al paso 2
+else Datos válidos
+  SRV -> PDAO : findByFactorIdAndActivoTrue(idFactor)
+  PDAO --> SRV : preguntas del factor
+  SRV -> SRV : verificarDuplicados(nombre, enunciado)\nsin contar la misma pregunta
+  alt [2.C] Nombre o pregunta repetidos en el factor
+    SRV --> CTRL : ConflictoException
+    CTRL --> FORM : 409 Conflict {message, errores[]}
+    FORM --> Consultor : "Ya existe una pregunta con ese nombre / enunciado..."
+  else No hay duplicados
+    SRV -> PREG : setNombre / setEnunciado / setDescripcion /\nsetOpcionDeRespuesta
+    SRV -> PREG : asignarPonderaciones(valoresPorItem)
+    note right of PREG : Reemplaza los PonderacionItem\npor los de la opción elegida
+    SRV -> PDAO : save(preg)
+    PDAO --> SRV : preg (actualizada)
+    SRV --> CTRL : PreguntaResponse
+    deactivate SRV
+    CTRL --> FORM : 200 OK (PreguntaResponse)
+    deactivate CTRL
+    FORM -> FORM : dejarAviso(mensaje)
+    FORM --> Consultor : Vuelve a Gestionar Preguntas (/preguntas)\ncon el aviso de modificación exitosa
+  end
+end
+deactivate FORM
+
+@enduml

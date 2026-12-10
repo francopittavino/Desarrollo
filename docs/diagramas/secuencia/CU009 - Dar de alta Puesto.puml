@@ -1,0 +1,72 @@
+@startuml CU009_DarDeAltaPuesto
+title CU009 - Dar de alta Puesto
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary ":NuevoPuestoPage" as PAGE
+control ":PuestoController" as CTRL
+control ":PuestoService" as SRV
+participant ":Validador" as VAL
+database ":EmpresaDao" as EDAO
+database ":CompetenciaDao" as CDAO
+database ":PuestoDao" as PDAO
+participant "puesto:Puesto" as PUESTO
+
+== Apertura del formulario (paso 1) ==
+Consultor -> PAGE : Presiona "+ Nuevo puesto"
+activate PAGE
+PAGE -> CTRL : GET /api/empresas
+PAGE -> CTRL : GET /api/competencias
+note right of CTRL : Lo atienden EmpresaController y\nCompetenciaController con sus services
+PAGE --> Consultor : Formulario: Código, Nombre, Descripción, Empresa\ny grilla de características (Competencia, Ponderación)
+
+== Alta (pasos 2 y 3) ==
+Consultor -> PAGE : Completa los datos, agrega competencias\ncon su ponderación y presiona "Dar de alta"
+PAGE -> PAGE : valida obligatorios, al menos una competencia\ny ponderaciones entre 0 y 10
+PAGE -> CTRL : POST /api/puestos (PuestoRequest)
+activate CTRL
+CTRL -> SRV : crear(request)
+activate SRV
+SRV -> SRV : pasa código, nombre y descripción a mayúsculas
+SRV -> EDAO : findById(idEmpresa)
+EDAO --> SRV : Optional<Empresa>
+SRV -> VAL : obligatorio(...) / largoMaximo(...) / error(...)
+note right of VAL : [2.A] todos los datos obligatorios\n(al menos una competencia), longitudes,\nponderaciones entre 0 y 10 y cada\ncompetencia una sola vez
+SRV -> CDAO : findAllById(idsCompetencias)
+CDAO --> SRV : competencias activas
+SRV -> VAL : validar()
+
+alt Hay errores de validación
+  VAL --> SRV : ValidacionException(errores)
+  SRV --> CTRL : ValidacionException
+  CTRL --> PAGE : 400 Bad Request {message, errores[]}
+  note right of CTRL : Lo traduce GlobalExceptionHandler
+  PAGE --> Consultor : Muestra todos los errores juntos\ny vuelve al paso 2
+else Datos válidos
+  SRV -> PDAO : existsByCodigoIgnoreCase(codigo)
+  PDAO --> SRV : boolean
+  SRV -> PDAO : existsByNombreIgnoreCaseAndEmpresaIdAndActivoTrue(nombre, idEmpresa)
+  PDAO --> SRV : boolean
+  alt [2.B] Código o nombre ya existen
+    SRV --> CTRL : ConflictoException
+    CTRL --> PAGE : 409 Conflict {message, errores[]}
+    PAGE --> Consultor : "Ya existe un puesto con el código / nombre..."
+  else No existen
+    SRV -> PUESTO ** : Puesto.builder()...build()
+    loop por cada característica
+      SRV -> PUESTO : agregarCaracteristica(competencia, ponderacion)
+    end
+    SRV -> PDAO : save(puesto)
+    PDAO --> SRV : puesto (persistido, en cascada\ncon sus características)
+    SRV --> CTRL : PuestoResponse
+    deactivate SRV
+    CTRL --> PAGE : 201 Created (PuestoResponse)
+    deactivate CTRL
+    PAGE -> PAGE : dejarAviso(mensaje)
+    PAGE --> Consultor : Vuelve a Buscar puestos (/puestos)\ncon el aviso "El puesto <nombre> se dio\nde alta correctamente"
+  end
+end
+deactivate PAGE
+
+@enduml

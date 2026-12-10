@@ -1,0 +1,65 @@
+@startuml CU029_DarDeAltaOpcionDeRespuesta
+title CU029 - Dar de alta Opción de Respuesta
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary ":NuevaOpcionPage" as PAGE
+control ":OpcionRespuestaController" as CTRL
+control ":OpcionRespuestaService" as SRV
+participant ":Validador" as VAL
+database ":OpcionRespuestaDao" as ODAO
+participant "opcion:\nOpcionDeRespuesta" as OPC
+
+== Apertura del formulario (paso 1) ==
+Consultor -> PAGE : En Gestionar Opciones de Respuesta\npresiona "+ Nueva opción"
+activate PAGE
+PAGE --> Consultor : Formulario: Nombre, Descripción y\nlista de opciones (la posición en la lista\nes el orden de visualización)
+
+opt Agrega, quita o reordena opciones
+  Consultor -> PAGE : Agregar opción / Quitar (✕) / Subir (↑) / Bajar (↓)
+  PAGE --> Consultor : Lista de opciones actualizada
+end
+
+== Alta (pasos 2 y 3) ==
+Consultor -> PAGE : Completa los datos y presiona "Dar de alta"
+PAGE -> PAGE : valida nombre, descripción, al menos\n2 opciones y que no se repitan
+PAGE -> CTRL : POST /api/opciones-respuesta (OpcionRespuestaRequest)
+activate CTRL
+CTRL -> SRV : crear(request)
+activate SRV
+SRV -> SRV : pasa los datos a mayúsculas y\nordena los ítems por orden
+SRV -> VAL : obligatorio(...) / largoMaximo(...) / error(...) / validar()
+note right of VAL : [2.A] todos los datos obligatorios\n(al menos 2 opciones)\n[2.C] orden consecutivo desde 1\n[2.D] descripción de opción repetida
+
+alt Hay errores de validación
+  VAL --> SRV : ValidacionException(errores)
+  SRV --> CTRL : ValidacionException
+  CTRL --> PAGE : 400 Bad Request {message, errores[]}
+  note right of CTRL : Lo traduce GlobalExceptionHandler
+  PAGE --> Consultor : Muestra todos los errores juntos\ny vuelve al paso 2
+else Datos válidos
+  SRV -> ODAO : existsByNombreIgnoreCase(nombre)
+  ODAO --> SRV : boolean
+  alt [2.B] El nombre ya existe
+    SRV --> CTRL : ConflictoException
+    CTRL --> PAGE : 409 Conflict {message}
+    PAGE --> Consultor : "Ya existe una opción de respuesta con el nombre..."
+  else El nombre no existe
+    SRV -> OPC ** : OpcionDeRespuesta.builder()...build()
+    loop por cada ítem
+      SRV -> OPC : agregarItem(orden, descripcion)
+    end
+    SRV -> ODAO : save(opcion)
+    ODAO --> SRV : opcion (persistida, en cascada\ncon sus ítems)
+    SRV --> CTRL : OpcionRespuestaResponse
+    deactivate SRV
+    CTRL --> PAGE : 201 Created (OpcionRespuestaResponse)
+    deactivate CTRL
+    PAGE -> PAGE : dejarAviso(mensaje)
+    PAGE --> Consultor : Vuelve a Gestionar Opciones de Respuesta\n(/opciones) con el aviso "La opción de respuesta\n<nombre> se dio de alta correctamente"
+  end
+end
+deactivate PAGE
+
+@enduml
