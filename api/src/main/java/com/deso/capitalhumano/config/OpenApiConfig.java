@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @OpenAPIDefinition(
-        info = @Info(title = "Capit@l Humano - API", version = "1.0",
+        info = @Info(title = "Capital Humano - API", version = "1.0",
                 description = "API REST del TP de Desarrollo de Software 2026. "
                         + "Primero ingresar con POST /api/auth/login y usar el token en \"Authorize\"."),
         security = @SecurityRequirement(name = OpenApiConfig.ESQUEMA))

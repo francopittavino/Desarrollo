@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+/** Opción de respuesta con sus ítems activos en orden de visualización (CU024, CU029). */
 @Data
 @Builder
 @NoArgsConstructor
@@ -19,6 +20,7 @@ public class OpcionRespuestaResponse {
     private String descripcion;
     private List<Item> items;
 
+    /** Ítem de la opción de respuesta: id, orden de visualización y descripción. */
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -28,6 +30,12 @@ public class OpcionRespuestaResponse {
         private String descripcion;
     }
 
+    /**
+     * Convierte la entidad en el DTO de respuesta.
+     *
+     * @param o la opción de respuesta
+     * @return el DTO con sus datos
+     */
     public static OpcionRespuestaResponse desde(OpcionDeRespuesta o) {
         return OpcionRespuestaResponse.builder()
                 .id(o.getId())

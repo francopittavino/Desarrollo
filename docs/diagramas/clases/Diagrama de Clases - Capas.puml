@@ -1,6 +1,6 @@
 @startuml DiagramaClasesCapas
 !pragma layout smetana
-title Capit@l Humano - Diagrama de clases: capas controller -> service -> dao
+title Capital Humano - Diagrama de clases: capas controller -> service -> dao
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontSize 11

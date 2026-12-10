@@ -3,7 +3,7 @@ package com.deso.capitalhumano.domain;
 import jakarta.persistence.*;
 import lombok.*;
 
-/** Usuario consultor de Capit@l Humano (se autentica contra el LDAP de la organización, CU001). */
+/** Usuario consultor de Capital Humano (se autentica contra el LDAP de la organización, CU001). */
 @Entity
 @Table(name = "consultor")
 @Getter

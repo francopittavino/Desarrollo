@@ -1,6 +1,6 @@
 @startuml DiagramaEntidadRelacion
 !pragma layout smetana
-title Capit@l Humano - Diagrama entidad-relación (generado desde api/src/main/resources/schema.sql)
+title Capital Humano - Diagrama entidad-relación (generado desde api/src/main/resources/schema.sql)
 hide circle
 skinparam linetype ortho
 skinparam shadowing false

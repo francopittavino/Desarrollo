@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Datos de un candidato para la búsqueda del CU025. */
 @Data
 @Builder
 @NoArgsConstructor
@@ -19,6 +20,12 @@ public class CandidatoResponse {
     private String tipoDoc;
     private String nroDoc;
 
+    /**
+     * Convierte la entidad en el DTO de respuesta.
+     *
+     * @param c el candidato
+     * @return el DTO con sus datos
+     */
     public static CandidatoResponse desde(Candidato c) {
         return CandidatoResponse.builder()
                 .id(c.getId())

@@ -1,6 +1,6 @@
 @startuml DiagramaClasesPatrones
 !pragma layout smetana
-title Capit@l Humano - Diagrama de clases: patrones de diseño
+title Capital Humano - Diagrama de clases: patrones de diseño
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontSize 11

@@ -1,6 +1,6 @@
-# Capit@l Humano — TP Desarrollo de Software 2026
+# Capital Humano — TP Desarrollo de Software 2026
 
-Implementación de los casos de uso del TP de Diseño de Sistemas (Capit@l Humano): evaluación de candidatos por
+Implementación de los casos de uso del TP de Diseño de Sistemas (Capital Humano): evaluación de candidatos por
 competencias mediante cuestionarios.
 
 | Carpeta | Contenido |

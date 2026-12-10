@@ -20,6 +20,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+/** CU025 Evaluar a candidatos: cada endpoint corresponde a un grupo de pasos del caso de uso. */
 @Tag(name = "CU025 - Evaluar a candidatos")
 @RestController
 @RequestMapping("/api/evaluaciones")
@@ -28,6 +29,12 @@ public class EvaluacionController {
 
     private final EvaluacionService evaluacionService;
 
+    /**
+     * Pasos 4 a 6.
+     *
+     * @param request ids de los candidatos seleccionados
+     * @return 204 si ninguno tiene un cuestionario activo o en proceso; 409 en caso contrario
+     */
     @Operation(summary = "Pasos 4-6: verifica que los candidatos seleccionados no tengan cuestionarios activos o en proceso")
     @PostMapping("/verificar-candidatos")
     public ResponseEntity<Void> verificarCandidatos(@RequestBody IdsCandidatosRequest request) {
@@ -35,18 +42,37 @@ public class EvaluacionController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Pasos 8 y 9.
+     *
+     * @param idPuesto id del puesto a evaluar
+     * @return 200 con las competencias del puesto y las que no pueden evaluarse
+     */
     @Operation(summary = "Pasos 8-9: competencias del puesto con su ponderación y las que no pueden evaluarse")
     @GetMapping("/puestos/{idPuesto}/competencias")
     public ResponseEntity<CompetenciasPuestoResponse> competenciasPuesto(@PathVariable Integer idPuesto) {
         return ResponseEntity.ok(evaluacionService.obtenerCompetenciasPuesto(idPuesto));
     }
 
+    /**
+     * Paso 11.
+     *
+     * @param request ids de los candidatos a evaluar
+     * @return 200 con la clave generada para cada candidato
+     */
     @Operation(summary = "Paso 11: genera las claves de ingreso de los candidatos a evaluar")
     @PostMapping("/claves")
     public ResponseEntity<List<CandidatoClaveResponse>> generarClaves(@RequestBody IdsCandidatosRequest request) {
         return ResponseEntity.ok(evaluacionService.generarClaves(request.getIdsCandidatos()));
     }
 
+    /**
+     * Pasos 12 y 13: guarda la evaluación con un cuestionario Activo por candidato.
+     *
+     * @param request puesto y candidatos con sus claves
+     * @param sesion  sesión del consultor que la crea
+     * @return 201 con la evaluación creada
+     */
     @Operation(summary = "Pasos 12-13: guarda la evaluación y crea los cuestionarios en estado Activo")
     @PostMapping
     public ResponseEntity<EvaluacionResponse> crear(@Valid @RequestBody CrearEvaluacionRequest request,
@@ -55,6 +81,12 @@ public class EvaluacionController {
         return ResponseEntity.created(URI.create("/api/evaluaciones/" + creada.getId())).body(creada);
     }
 
+    /**
+     * Pasos 14 a 17.
+     *
+     * @param id id de la evaluación
+     * @return 200 con el archivo Excel de candidatos y claves
+     */
     @Operation(summary = "Pasos 14-17: descarga el Excel con los candidatos y sus claves")
     @GetMapping("/{id}/claves.xls")
     public ResponseEntity<byte[]> exportarClaves(@PathVariable Integer id) {

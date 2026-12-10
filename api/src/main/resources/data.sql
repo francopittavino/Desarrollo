@@ -1,4 +1,4 @@
--- Datos de prueba de Capit@l Humano (idempotente: se puede ejecutar varias veces).
+-- Datos de prueba de Capital Humano (idempotente: se puede ejecutar varias veces).
 -- Se ejecuta automáticamente al iniciar la API (spring.sql.init.mode=always) o a mano con:
 --   psql -U capital -d capital_humano -f api/src/main/resources/data.sql
 --

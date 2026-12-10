@@ -1,4 +1,4 @@
-# TP Desarrollo de Software 2026: Capit@l Humano
+# TP Desarrollo de Software 2026: Capital Humano
 
 Implementación en Spring Boot (`api/`) + Next.js (`frontend/`) de los CU del TP de Diseño. Entrega: **13/12/2026**.
 Cómo levantarlo y endpoints por CU: ver `README.md`.
