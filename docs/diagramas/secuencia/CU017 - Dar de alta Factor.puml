@@ -1,0 +1,67 @@
+@startuml CU017_DarDeAltaFactor
+title CU017 - Dar de alta Factor
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary ":CompetenciasPage" as PAGE
+control ":FactorController" as CTRL
+control ":FactorService" as SRV
+participant ":Validador" as VAL
+database ":CompetenciaDao" as CDAO
+database ":FactorDao" as FDAO
+participant "factor:Factor" as FAC
+
+== Selección de la competencia (paso 1) ==
+Consultor -> PAGE : Selecciona una competencia de la lista
+activate PAGE
+PAGE -> CTRL : GET /api/competencias/{id}/factores
+note right of CTRL : Lo atiende CompetenciaController\ncon FactorService.listarPorCompetencia()
+CTRL --> PAGE : factores activos ordenados por nro de orden
+PAGE --> Consultor : Factores de la competencia y formulario de alta:\nCódigo, Nombre, Descripción y Nro de orden
+
+== Alta (pasos 2 y 3) ==
+Consultor -> PAGE : Completa los datos y presiona "Agregar factor"
+PAGE -> PAGE : valida que estén todos los campos
+PAGE -> CTRL : POST /api/factores (FactorRequest)
+activate CTRL
+CTRL -> SRV : crear(request)
+activate SRV
+SRV -> SRV : pasa los datos a mayúsculas
+SRV -> CDAO : findById(idCompetencia)
+CDAO --> SRV : Optional<Competencia>
+SRV -> VAL : obligatorio(...) / largoMaximo(...) / error(...) / validar()
+note right of VAL : [2.A] todos los datos obligatorios,\nlongitudes, la competencia existe\ny nro de orden mayor a 0
+
+alt Hay errores de validación
+  VAL --> SRV : ValidacionException(errores)
+  SRV --> CTRL : ValidacionException
+  CTRL --> PAGE : 400 Bad Request {message, errores[]}
+  note right of CTRL : Lo traduce GlobalExceptionHandler
+  PAGE --> Consultor : Muestra todos los errores juntos\ny vuelve al paso 2
+else Datos válidos
+  SRV -> FDAO : existsByCodigoIgnoreCase(codigo)
+  FDAO --> SRV : boolean
+  SRV -> FDAO : existsByCompetenciaIdAndNombreIgnoreCaseAndActivoTrue(idCompetencia, nombre)
+  FDAO --> SRV : boolean
+  SRV -> FDAO : existsByCompetenciaIdAndNroOrdenAndActivoTrue(idCompetencia, nroOrden)
+  FDAO --> SRV : boolean
+  alt [2.B] Código o nombre ya existen / [2.C] Nro de orden ya existe
+    SRV --> CTRL : ConflictoException
+    CTRL --> PAGE : 409 Conflict {message, errores[]}
+    PAGE --> Consultor : Muestra los conflictos encontrados
+  else No hay conflictos
+    SRV -> FAC ** : Factor.builder()...build()
+    SRV -> FDAO : save(factor)
+    FDAO --> SRV : factor (persistido)
+    SRV --> CTRL : FactorResponse
+    deactivate SRV
+    CTRL --> PAGE : 201 Created (FactorResponse)
+    deactivate CTRL
+    PAGE -> CTRL : GET /api/competencias/{id}/factores
+    PAGE --> Consultor : "El factor <nombre> se agregó a <competencia>"\ny factores de la competencia actualizados
+  end
+end
+deactivate PAGE
+
+@enduml

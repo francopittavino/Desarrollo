@@ -1,0 +1,62 @@
+@startuml CU024_GestionarOpcionesDeRespuesta
+title CU024 - Gestionar Opciones de Respuesta
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary ":OpcionesPage\n(Server Component)" as PAGE
+boundary ":OpcionesCliente" as CLI
+control ":OpcionRespuestaController" as CTRL
+control ":OpcionRespuestaService" as SRV
+database ":OpcionRespuestaDao" as ODAO
+
+== Apertura (paso 1) ==
+Consultor -> PAGE : Selecciona "Opciones de respuesta" (/opciones)
+activate PAGE
+PAGE -> CTRL : GET /api/opciones-respuesta (desde el servidor)
+activate CTRL
+CTRL -> SRV : buscar(null)
+SRV -> ODAO : findByActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc("")
+ODAO --> SRV : todas las opciones activas
+SRV --> CTRL : List<OpcionRespuestaResponse>
+CTRL --> PAGE : 200 OK
+deactivate CTRL
+PAGE -> CLI ** : inicial (por props)
+deactivate PAGE
+activate CLI
+CLI -> CLI : tomarAviso()
+note right of CLI : Si viene del alta (CU029)\nmuestra el aviso de éxito
+CLI --> Consultor : Lista de opciones de respuesta,\nfiltro por nombre y botón "+ Nueva opción"
+
+== Búsqueda (pasos 2 y 3) ==
+loop mientras el consultor busca
+  Consultor -> CLI : Ingresa un nombre (o lo deja vacío) y presiona "Buscar"
+  CLI -> CTRL : GET /api/opciones-respuesta?nombre=
+  activate CTRL
+  CTRL -> SRV : buscar(nombre)
+  activate SRV
+  SRV -> ODAO : findByActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(NOMBRE)
+  ODAO --> SRV : opciones que contienen el nombre
+  SRV --> CTRL : List<OpcionRespuestaResponse>
+  deactivate SRV
+  CTRL --> CLI : 200 OK
+  deactivate CTRL
+  alt Sin resultados
+    CLI --> Consultor : "No se encontraron opciones de respuesta."
+  else Con resultados
+    CLI --> Consultor : Tabla con Nombre, Descripción\ny cantidad de opciones
+  end
+end
+
+== Detalle (paso 4) ==
+Consultor -> CLI : Presiona "Ver detalle" en una opción
+CLI --> Consultor : Muestra sus ítems en orden de visualización\n(los trae la misma respuesta, sin otro request)
+
+opt Presiona "+ Nueva opción"
+  Consultor -> CLI : "+ Nueva opción"
+  CLI --> Consultor : Va a /opciones/nueva
+  note right of CLI : Se ejecuta el CU029\n(Dar de alta opción de respuesta)
+end
+deactivate CLI
+
+@enduml
