@@ -162,6 +162,7 @@ class Cuestionario <<entidad>> {
   + estaVigente(): boolean
   + getPreguntasBloque(nroBloque: int): List<PreguntaCuestionario>
   + getPrimerBloqueSinResponder(): int
+  ~ calcularResultados(): void
   + getPuntajeTotal(): Optional<Double>
   + alcanzaPonderacionesMinimas(caracteristicas): boolean
 }

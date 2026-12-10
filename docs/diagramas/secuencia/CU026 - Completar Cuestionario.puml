@@ -100,7 +100,7 @@ loop mientras queden bloques sin responder
       CUES -> EST : finalizar(c, ahora)
       note right of EST : EstadoEnProceso: fechaFin = ahora\ny cambiarEstado(COMPLETO)
       CUES -> CUES : calcularResultados()
-      note right of CUES : ResultadoCompetencia y\nResultadoFactor por cada\ncompetencia evaluada
+      note right of CUES : Patrón Composite: arma el árbol\ncompetencia (PuntajePromedio) ->\nfactor (PuntajeFactor) -> respuesta\n(PuntajeSimple) y guarda un\nResultadoCompetencia y sus\nResultadoFactor por competencia
     end
     SRV -> DAO : save(c)
     SRV --> CTRL : EstadoCuestionarioResponse
