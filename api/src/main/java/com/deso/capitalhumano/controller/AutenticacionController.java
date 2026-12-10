@@ -13,6 +13,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * CU001 Autenticar usuario: login de consultores y candidatos y cierre de sesión.
+ * Es el único controller cuyo login no requiere token.
+ */
 @Tag(name = "CU001 - Autenticar usuario")
 @RestController
 @RequestMapping("/api/auth")
@@ -21,6 +25,12 @@ public class AutenticacionController {
 
     private final AutenticacionService autenticacionService;
 
+    /**
+     * Inicia sesión con la estrategia que corresponde al tipo de acceso.
+     *
+     * @param request datos de ingreso (consultor: usuario y contraseña; candidato: documento y clave)
+     * @return 200 con el token de sesión; 401 si los datos no son válidos
+     */
     @Operation(summary = "Inicia sesión como consultor (usuario y contraseña) o como candidato (documento y clave)")
     @SecurityRequirements // no requiere token
     @PostMapping("/login")
@@ -28,6 +38,12 @@ public class AutenticacionController {
         return ResponseEntity.ok(autenticacionService.iniciarSesion(request));
     }
 
+    /**
+     * Cierra la sesión del token recibido.
+     *
+     * @param authorization header {@code Authorization: Bearer <token>}
+     * @return 204 sin contenido
+     */
     @Operation(summary = "Cierra la sesión actual")
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Parameter(hidden = true) @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {

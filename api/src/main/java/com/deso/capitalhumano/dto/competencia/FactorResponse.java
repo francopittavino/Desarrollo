@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Datos de un factor con el id y nombre de su competencia (CU016, CU017). */
 @Data
 @Builder
 @NoArgsConstructor
@@ -19,6 +20,12 @@ public class FactorResponse {
     private Integer idCompetencia;
     private String competencia;
 
+    /**
+     * Convierte la entidad en el DTO de respuesta.
+     *
+     * @param f el factor
+     * @return el DTO con sus datos
+     */
     public static FactorResponse desde(Factor f) {
         return FactorResponse.builder()
                 .id(f.getId())

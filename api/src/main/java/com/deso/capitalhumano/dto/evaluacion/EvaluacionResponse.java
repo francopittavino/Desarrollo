@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/** Resumen de una evaluación: puesto, fecha y cantidad de candidatos y de cuestionarios completos (CU025, CU028). */
 @Data
 @Builder
 @NoArgsConstructor
@@ -22,6 +23,12 @@ public class EvaluacionResponse {
     private int cantCandidatos;
     private long cantCompletos;
 
+    /**
+     * Convierte la entidad en el DTO de respuesta.
+     *
+     * @param e la evaluación
+     * @return el DTO con sus datos
+     */
     public static EvaluacionResponse desde(Evaluacion e) {
         return EvaluacionResponse.builder()
                 .id(e.getId())

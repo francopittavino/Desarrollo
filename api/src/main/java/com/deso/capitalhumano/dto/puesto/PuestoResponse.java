@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+/** Puesto con su empresa y sus características (competencia y ponderación mínima) (CU009). */
 @Data
 @Builder
 @NoArgsConstructor
@@ -22,6 +23,7 @@ public class PuestoResponse {
     private String empresa;
     private List<Caracteristica> caracteristicas;
 
+    /** Competencia del puesto con su ponderación mínima. */
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -31,6 +33,12 @@ public class PuestoResponse {
         private Double ponderacionMinima;
     }
 
+    /**
+     * Convierte la entidad en el DTO de respuesta.
+     *
+     * @param p el puesto
+     * @return el DTO con sus datos
+     */
     public static PuestoResponse desde(Puesto p) {
         return PuestoResponse.builder()
                 .id(p.getId())

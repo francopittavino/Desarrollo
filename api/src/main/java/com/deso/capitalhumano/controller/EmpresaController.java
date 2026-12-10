@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Empresas: auxiliar del CU009 para elegir la empresa del puesto. */
 @Tag(name = "Empresas")
 @RestController
 @RequestMapping("/api/empresas")
@@ -20,6 +21,7 @@ public class EmpresaController {
 
     private final PuestoService puestoService;
 
+    /** @return 200 con las empresas activas ordenadas por nombre */
     @Operation(summary = "Lista las empresas (selección de empresa en el alta de puesto)")
     @GetMapping
     public ResponseEntity<List<EmpresaResponse>> listar() {
