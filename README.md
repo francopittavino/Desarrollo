@@ -230,6 +230,7 @@ Cada pantalla es una página de `frontend/app`:
 | **State** | Ciclo de vida del cuestionario: `domain/estado/EstadoCuestionario` y sus estados (`EstadoActivo`, `EstadoEnProceso`, `EstadoCompleto`, `EstadoIncompleto`, `EstadoSinContestar`, `EstadoFinal`) |
 | **Factory** | `EstadoCuestionarioFactory` crea el estado a partir del valor guardado en la base |
 | **Strategy** | Autenticación del CU001: `EstrategiaAutenticacion` con `AutenticacionConsultor` y `AutenticacionCandidato` |
+| **Composite** | Cálculo del puntaje del cuestionario (CU026, usado en el CU028): `domain/puntaje/ComponentePuntaje` (componente), `PuntajeSimple` (hoja: ponderación elegida), `PuntajeCompuesto` con `PuntajeFactor` (suma / 2) y `PuntajePromedio` (competencia y cuestionario) |
 | **Observer** | Auditoría de bajas (CU023): `PublicadorBajas` notifica a los `ObservadorBaja` (`AuditoriaObserver`, `LogBajasObserver`) |
 | **DAO** | Paquete `dao`: acceso a datos separado de la lógica de negocio |
 | **Builder** | `@Builder` de Lombok en entidades, DTO, `Sesion` y `EventoBaja` (por ejemplo `Pregunta.builder()...build()` en el CU021) |
@@ -241,7 +242,7 @@ Los diagramas reflejan el código de este repositorio. El TP de Diseño de Siste
 - Clases: [`docs/diagramas/clases`](docs/diagramas/clases), en tres vistas:
   - **Dominio**: entidades, enumeraciones y el patrón State con su Factory.
   - **Capas**: controllers, services y DAO, con sus dependencias.
-  - **Patrones**: Strategy, Observer, State + Factory, DAO y Builder.
+  - **Patrones**: Strategy, Observer, State + Factory, Composite, DAO y Builder.
 - Secuencia: uno por cada CU implementado (CU001, CU006, CU009, CU013, CU017, CU020 a CU029) en [`docs/diagramas/secuencia`](docs/diagramas/secuencia)
 - Entidad-relación (generado desde `schema.sql`): [`docs/diagramas/entidad-relacion`](docs/diagramas/entidad-relacion)
 - Despliegue: [`docs/diagramas/despliegue`](docs/diagramas/despliegue)

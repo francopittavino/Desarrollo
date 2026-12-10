@@ -121,6 +121,46 @@ package "State + Factory - Ciclo de vida del cuestionario (CU025, CU026)" {
   end note
 }
 
+' ===================== Composite (CU026/CU028) =====================
+package "Composite - Puntaje del cuestionario (CU026, CU028)" {
+  abstract class ComponentePuntaje <<componente>> {
+    + {abstract} calcularPuntaje(): double
+  }
+  class PuntajeSimple <<simple>> {
+    - valor: double
+    + calcularPuntaje(): double
+  }
+  abstract class PuntajeCompuesto <<compuesto>> {
+    - hijos: List<ComponentePuntaje>
+    + agregar(hijo: ComponentePuntaje): PuntajeCompuesto
+    + getHijos(): List<ComponentePuntaje>
+    # sumarHijos(): double
+  }
+  class PuntajeFactor {
+    - preguntasPorFactor: int
+    + calcularPuntaje(): double
+  }
+  class PuntajePromedio {
+    + calcularPuntaje(): double
+  }
+  class "Cuestionario" as CuestionarioComposite {
+    ~ calcularResultados(): void
+    + getPuntajeTotal(): Optional<Double>
+  }
+  ComponentePuntaje <|-- PuntajeSimple
+  ComponentePuntaje <|-- PuntajeCompuesto
+  PuntajeCompuesto o--> "*" ComponentePuntaje : hijos
+  PuntajeCompuesto <|-- PuntajeFactor
+  PuntajeCompuesto <|-- PuntajePromedio
+  CuestionarioComposite ..> ComponentePuntaje : arma el árbol\ny calcula
+  note bottom of PuntajeCompuesto
+    Árbol: cuestionario (PuntajePromedio)
+    -> competencias (PuntajePromedio)
+    -> factores (PuntajeFactor: suma / 2)
+    -> respuestas (PuntajeSimple: ponderación elegida)
+  end note
+}
+
 ' ===================== DAO =====================
 package "DAO - Acceso a datos" {
   interface "JpaRepository<T, ID>" as JpaRepository

@@ -3,6 +3,10 @@ package com.deso.capitalhumano.domain;
 import com.deso.capitalhumano.domain.estado.EstadoCuestionario;
 import com.deso.capitalhumano.domain.estado.EstadoCuestionarioConverter;
 import com.deso.capitalhumano.domain.estado.EstadoCuestionarioFactory;
+import com.deso.capitalhumano.domain.puntaje.ComponentePuntaje;
+import com.deso.capitalhumano.domain.puntaje.PuntajeFactor;
+import com.deso.capitalhumano.domain.puntaje.PuntajePromedio;
+import com.deso.capitalhumano.domain.puntaje.PuntajeSimple;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -185,29 +189,35 @@ public class Cuestionario {
     // ---------------- Resultados (CU026 obs. 3) ----------------
 
     /**
-     * Algoritmo del CU026 obs. (3):
+     * Algoritmo del CU026 obs. (3), resuelto con el patrón Composite ({@link ComponentePuntaje}):
      * <pre>
      * Por cada competencia {
      *   Por cada factor: total factor = suma de las ponderaciones elegidas / 2
      *   total competencia = suma de los totales de los factores / cantidad de factores evaluados
      * }
      * </pre>
+     * Arma el árbol competencia ({@link PuntajePromedio}) → factor ({@link PuntajeFactor}) → respuesta
+     * ({@link PuntajeSimple}) y guarda el puntaje de cada nodo en los resultados.
      */
     void calcularResultados() {
         resultados.clear();
-        Map<Competencia, Map<Factor, Double>> sumas = new LinkedHashMap<>();
+        Map<Competencia, Map<Factor, PuntajeFactor>> arbol = new LinkedHashMap<>();
         preguntas.stream()
                 .filter(PreguntaCuestionario::estaRespondida)
                 .forEach(pc -> {
                     Factor factor = pc.getPregunta().getFactor();
-                    sumas.computeIfAbsent(factor.getCompetencia(), k -> new LinkedHashMap<>())
-                            .merge(factor, pc.getRespuesta().getPonderacion(), Double::sum);
+                    arbol.computeIfAbsent(factor.getCompetencia(), k -> new LinkedHashMap<>())
+                            .computeIfAbsent(factor, k -> new PuntajeFactor(Factor.PREGUNTAS_POR_FACTOR))
+                            .agregar(new PuntajeSimple(pc.getRespuesta().getPonderacion()));
                 });
-        sumas.forEach((competencia, porFactor) -> {
+        arbol.forEach((competencia, factores) -> {
             ResultadoCompetencia rc = ResultadoCompetencia.builder().cuestionario(this).competencia(competencia).build();
-            porFactor.forEach((factor, suma) -> rc.agregarResultadoFactor(factor, redondear(suma / Factor.PREGUNTAS_POR_FACTOR)));
-            rc.setPuntajeObtenido(redondear(rc.getFactores().stream()
-                    .mapToDouble(ResultadoFactor::getPuntajeObtenido).average().orElse(0)));
+            PuntajePromedio puntajeCompetencia = new PuntajePromedio();
+            factores.forEach((factor, puntajeFactor) -> {
+                puntajeCompetencia.agregar(puntajeFactor);
+                rc.agregarResultadoFactor(factor, redondear(puntajeFactor.calcularPuntaje()));
+            });
+            rc.setPuntajeObtenido(redondear(puntajeCompetencia.calcularPuntaje()));
             resultados.add(rc);
         });
     }
@@ -218,10 +228,14 @@ public class Cuestionario {
                 .findFirst();
     }
 
-    /** Puntaje total (atributo derivado del DER): promedio de los puntajes de las competencias. */
+    /** Puntaje total (atributo derivado del DER): promedio de los puntajes de las competencias (Composite). */
     public Optional<Double> getPuntajeTotal() {
-        OptionalDouble promedio = resultados.stream().mapToDouble(ResultadoCompetencia::getPuntajeObtenido).average();
-        return promedio.isPresent() ? Optional.of(redondear(promedio.getAsDouble())) : Optional.empty();
+        if (resultados.isEmpty()) {
+            return Optional.empty();
+        }
+        PuntajePromedio total = new PuntajePromedio();
+        resultados.forEach(r -> total.agregar(new PuntajeSimple(r.getPuntajeObtenido())));
+        return Optional.of(redondear(total.calcularPuntaje()));
     }
 
     /** CU028: alcanzó la ponderación mínima en todas las competencias del puesto. */
