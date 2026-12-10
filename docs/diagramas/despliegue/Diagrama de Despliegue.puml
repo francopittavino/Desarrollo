@@ -1,6 +1,6 @@
 @startuml DiagramaDespliegue
 !pragma layout smetana
-title Capit@l Humano - Diagrama de despliegue (ejecución local)
+title Capital Humano - Diagrama de despliegue (ejecución local)
 left to right direction
 skinparam defaultFontSize 12
 skinparam shadowing false

@@ -1,5 +1,5 @@
 -- ============================================================
--- Capit@l Humano - Script de creación de tablas (PostgreSQL)
+-- Capital Humano - Script de creación de tablas (PostgreSQL)
 -- Basado en el Diagrama Entidad-Relación del TP de Diseño de Sistemas.
 -- Se ejecuta automáticamente al iniciar la API (spring.sql.init.mode=always)
 -- o a mano con: psql -U capital -d capital_humano -f schema.sql

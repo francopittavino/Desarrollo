@@ -1,6 +1,6 @@
 @startuml DiagramaClasesDominio
 !pragma layout smetana
-title Capit@l Humano - Diagrama de clases: dominio (paquete domain)
+title Capital Humano - Diagrama de clases: dominio (paquete domain)
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontSize 11
